@@ -152,9 +152,9 @@ CATALOG: tuple[Instrument, ...] = (
           "IUSN.DE", "VG Small Cap"),
     _fund("IE00B18GC888", "Vanguard Global Bond Index Fund EUR Hedged Acc", FIXED_INCOME, 0.0015, "Global",
           "Aggregate", "EUNA.DE", "VG Global Bond"),
-    # Amundi Index Solutions share classes sold by Spanish banks and brokers (MyInvestor...).
+    # Amundi Index Solutions share classes available to retail investors in Spain.
     _fund("LU0996182563", "Amundi Index MSCI World AE-C", EQUITY, 0.0030, "Global", "Broad", "EUNL.DE",
-          "Amundi World", note="Common at Spanish banks. Yahoo history starts in 2022; earlier years use the proxy."),
+          "Amundi World", note="Yahoo history starts in 2022; earlier years use the proxy."),
     _fund("LU0996179007", "Amundi Index S&P 500 (Screened) AE-C", EQUITY, 0.0030, "US", "Broad", "SXR8.DE",
           "Amundi S&P 500"),
     _fund("LU0389811885", "Amundi Index MSCI Europe AE-C", EQUITY, 0.0030, "Europe", "Broad", "IMAE.AS",
