@@ -22,7 +22,7 @@ UI must call the result a "cartera modelo educativa" and show the disclaimer on 
 |------|--------|-------|
 | Engine | Python package `portfolio_optimizer` | `portfolio_optimizer/` |
 | API | FastAPI, Vercel Python function | `api/index.py`, deps in `api/requirements.txt` |
-| Web | Next.js (App Router) + TypeScript + Tailwind | `web/` (to create) |
+| Web | Next.js 16 (App Router) + TypeScript + Tailwind 4 | `web/` |
 | Hosting | Vercel free tier, same project for web and API | |
 | Current app | Streamlit, stays online until the new web replaces it | `app.py` |
 
@@ -39,6 +39,31 @@ pytest -q && ruff check .
 ```
 
 `ALLOWED_ORIGINS` (comma separated) controls CORS; it defaults to `http://localhost:3000` for `next dev`.
+
+Run the web (second terminal, with the API running):
+
+```bash
+cd web && npm install && npm run dev    # http://localhost:3000, /api/* is proxied to :8000
+npm run lint && npm run build           # what CI runs
+```
+
+`next.config.ts` rewrites `/api/*` to `API_URL` (or to `127.0.0.1:8000` in dev). Rewrites are fixed at build
+time, so `API_URL` must be set when building, not only when serving. Read `web/AGENTS.md`: this Next.js version
+has breaking changes and ships its docs in `web/node_modules/next/dist/docs/`.
+
+### Web structure
+
+| Path | What |
+|------|------|
+| `web/app/page.tsx` + `components/Landing.tsx` | home |
+| `web/app/disenar` + `components/Wizard.tsx` | questionnaire, one question per screen, result with "Copiar para tu IA" |
+| `web/app/objetivos` + `components/Goals.tsx` | calculators: emergency fund, home, car, retirement, combined plan |
+| `web/components/ui.tsx` | Card, Stat, Button, NumberField, Segmented, Notice, AllocationBar, LineChart (SVG, no chart lib) |
+| `web/lib/api.ts` | typed API client |
+| `web/lib/i18n.tsx` | ES/EN dictionary and `useLang()` (`t(key)` or `tx(es, en)`) |
+| `web/lib/useCalc.ts` | debounced API call hook |
+
+"Mi cartera" still links to the Streamlit app until the portfolio analysis moves here.
 
 ## API
 
@@ -89,6 +114,9 @@ The schemas and limits are in `/api/docs`. Amounts in euros, rates as decimals (
 | 1 | Questionnaire and model portfolio (`profile.py`) | done, tested |
 | 2 | Life goals (`goals.py`) | done, tested |
 | 2 | FastAPI (`api/index.py`) | done, tested |
-| 3 | AI chat with limits, "Copiar para tu IA" | pending |
-| 4 | Next.js web in `web/` with Juice | pending, local session |
+| 3 | "Copiar para tu IA" button | done |
+| 3 | Gemini chat (free API tier, key in Vercel env) with per-visit and daily limits | pending, needs a key |
+| 4 | Next.js web base in `web/` (landing, questionnaire, goals) | done, cloud |
+| 4 | Design polish with Juice | pending, local session |
+| 4 | Move "Mi cartera", optimiser and backtest from Streamlit | pending |
 | 4 | Vercel deploy | pending |
