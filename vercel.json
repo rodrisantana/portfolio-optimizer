@@ -1,0 +1,19 @@
+{
+  "$schema": "https://openapi.vercel.sh/vercel.json",
+  "services": {
+    "api": {
+      "root": "api/",
+      "framework": "fastapi",
+      "entrypoint": "index:app",
+      "buildCommand": "rm -rf portfolio_optimizer && cp -r ../portfolio_optimizer ./portfolio_optimizer"
+    },
+    "web": {
+      "root": "web/",
+      "framework": "nextjs"
+    }
+  },
+  "rewrites": [
+    { "source": "/api/(.*)", "destination": { "service": "api" } },
+    { "source": "/(.*)", "destination": { "service": "web" } }
+  ]
+}

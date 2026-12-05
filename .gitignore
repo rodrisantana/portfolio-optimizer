@@ -6,3 +6,7 @@ __pycache__/
 .ruff_cache/
 data/cache/
 outputs/
+
+# engine copied into the API service at build time (vercel.json)
+api/portfolio_optimizer/
+.vercel/

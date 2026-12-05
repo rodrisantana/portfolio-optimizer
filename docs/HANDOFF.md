@@ -23,7 +23,7 @@ UI must call the result a "cartera modelo educativa" and show the disclaimer on 
 | Engine | Python package `portfolio_optimizer` | `portfolio_optimizer/` |
 | API | FastAPI, Vercel Python function | `api/index.py`, deps in `api/requirements.txt` |
 | Web | Next.js 16 (App Router) + TypeScript + Tailwind 4 | `web/` |
-| Hosting | Vercel free tier, same project for web and API | |
+| Hosting | Vercel free tier, one project with two Services (`vercel.json`) | `api/` and `web/` |
 | Current app | Streamlit, stays online until the new web replaces it | `app.py` |
 
 The API only imports light modules (`profile`, `goals`, `catalog`, `tax`): no pandas, SciPy or yfinance, so cold
@@ -50,6 +50,15 @@ npm run lint && npm run build           # what CI runs
 `next.config.ts` rewrites `/api/*` to `API_URL` (or to `127.0.0.1:8000` in dev). Rewrites are fixed at build
 time, so `API_URL` must be set when building, not only when serving. Read `web/AGENTS.md`: this Next.js version
 has breaking changes and ships its docs in `web/node_modules/next/dist/docs/`.
+
+### Deploy (Vercel Services)
+
+`vercel.json` declares two services in one project: `api` (root `api/`, FastAPI, `index:app`, deps from
+`api/requirements.txt`, Python from `api/.python-version`) and `web` (root `web/`, Next.js). `/api/*` goes to the
+API and everything else to the web, on the same domain, so the web needs no `API_URL` in production.
+A service root must be self-contained, so the API's build step copies `portfolio_optimizer/` into `api/`.
+If that copy ever fails on Vercel, the fallback is to deploy the API elsewhere (Hugging Face Spaces) and set
+`API_URL` on the web at build time.
 
 ### Web structure
 
