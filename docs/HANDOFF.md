@@ -1,0 +1,94 @@
+# Handoff
+
+Shared notes between the cloud session (engine and API) and the local desktop session (web design with Juice).
+Read this first, then update the "Status" table when you finish something.
+
+## Goal
+
+Turn Portfolio Optimizer into a tool that a beginner can use without knowing finance:
+
+1. **Diseñar**: a short questionnaire builds an educational model portfolio (allocation plus example products).
+2. **Mi cartera**: import or type your holdings, see the breakdown, rebalancing and tax impact.
+3. **Objetivos y plan**: emergency fund, home and mortgage, car, retirement, and one monthly plan for all of them.
+4. **Avanzado**: optimiser and efficient frontier, backtest.
+5. **Chat**: "Copiar para tu IA" button, plus Gemini and Claude chats with usage limits (phase 3).
+
+Everything is educational. In Spain a personalised recommendation is investment advice (MiFID II, CNMV), so the
+UI must call the result a "cartera modelo educativa" and show the disclaimer on every result.
+
+## Stack
+
+| Part | Choice | Where |
+|------|--------|-------|
+| Engine | Python package `portfolio_optimizer` | `portfolio_optimizer/` |
+| API | FastAPI, Vercel Python function | `api/index.py`, deps in `api/requirements.txt` |
+| Web | Next.js (App Router) + TypeScript + Tailwind | `web/` (to create) |
+| Hosting | Vercel free tier, same project for web and API | |
+| Current app | Streamlit, stays online until the new web replaces it | `app.py` |
+
+The API only imports light modules (`profile`, `goals`, `catalog`, `tax`): no pandas, SciPy or yfinance, so cold
+starts stay short. Keep it that way. Anything that needs market data (optimiser, backtest) will get its own
+endpoint later with caching.
+
+Run the API locally:
+
+```bash
+pip install -r requirements-dev.txt
+uvicorn api.index:app --reload        # docs at http://localhost:8000/api/docs
+pytest -q && ruff check .
+```
+
+`ALLOWED_ORIGINS` (comma separated) controls CORS; it defaults to `http://localhost:3000` for `next dev`.
+
+## API
+
+| Method | Path | What it does |
+|--------|------|--------------|
+| GET | `/api/health` | version check |
+| GET | `/api/questions?lang=es` | questionnaire, ready to render (choice or number) |
+| POST | `/api/recommend` | `{answers, lang}` gives profile, allocation, positions, reasons, warnings |
+| GET | `/api/instruments?q=` | catalogue search (offline) |
+| GET | `/api/instruments/{symbol or ISIN}` | one instrument |
+| POST | `/api/goals/emergency` | emergency fund target and gap |
+| POST | `/api/goals/mortgage` | fixed, variable or mixed mortgage with yearly schedule |
+| POST | `/api/goals/affordability` | most expensive home by income and by savings |
+| POST | `/api/goals/down-payment` | deposit plus taxes and fees, months to save |
+| POST | `/api/goals/prepay-vs-invest` | pay off the mortgage early or invest |
+| POST | `/api/goals/car` | cash or finance, with TAE |
+| POST | `/api/goals/retirement` | capital needed, projection, monthly saving needed |
+| POST | `/api/goals/retirement/survival` | Monte Carlo probability the money lasts |
+| POST | `/api/goals/plan` | splits the monthly saving between goals |
+
+The schemas and limits are in `/api/docs`. Amounts in euros, rates as decimals (0.03 = 3 %).
+
+## Design brief for the web
+
+- Black, serious, minimal, in the style of financial-hub.es. Dark background `#141519`, surfaces `#1A1B20`,
+  text `#E7E7EB`, Geist font, pill buttons.
+- Chart palette (validated for dark mode): `#3987e5 #d95926 #199e70 #c98500 #d55181 #008300 #9085e9 #e66767`.
+  Gains `#3CCB9E`, losses `#F0606F`.
+- Logo: `assets/logo-mark.svg`.
+- Spanish by default with an EN toggle. No jargon without a tooltip. One question per screen in the questionnaire.
+- Mobile first, fast: static pages where possible, API calls only for results.
+- Never show the user's data to third parties. Nothing is stored server side for now; saving is a JSON/CSV file the
+  user downloads (later: optional account with a database).
+
+## Conventions
+
+- Branches: the cloud session works on `claude/adoring-lamport-17ieai`; the local session should use
+  `claude/web-<topic>` branches. Merge to `main` through PRs only.
+- Before pushing: `ruff check .` and `pytest -q` (CI runs both on Python 3.11 to 3.13).
+- Do not change the API contract without updating this file and `tests/test_api.py`.
+- No em dashes or AI-sounding copy in user-facing text. Spanish copy should sound like a person wrote it.
+- Never commit keys. AI keys (Gemini, Anthropic) will live in Vercel environment variables.
+
+## Status
+
+| Phase | Item | State |
+|-------|------|-------|
+| 1 | Questionnaire and model portfolio (`profile.py`) | done, tested |
+| 2 | Life goals (`goals.py`) | done, tested |
+| 2 | FastAPI (`api/index.py`) | done, tested |
+| 3 | AI chat with limits, "Copiar para tu IA" | pending |
+| 4 | Next.js web in `web/` with Juice | pending, local session |
+| 4 | Vercel deploy | pending |

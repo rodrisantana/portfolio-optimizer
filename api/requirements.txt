@@ -1,0 +1,3 @@
+# Dependencies of the web API only (the Streamlit app uses the root requirements.txt).
+fastapi>=0.115
+numpy>=1.26
