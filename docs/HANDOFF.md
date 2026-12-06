@@ -102,7 +102,7 @@ The schemas and limits are in `/api/docs`. Amounts in euros, rates as decimals (
   text `#E7E7EB`, Geist font, pill buttons.
 - Chart palette (validated for dark mode): `#3987e5 #d95926 #199e70 #c98500 #d55181 #008300 #9085e9 #e66767`.
   Gains `#3CCB9E`, losses `#F0606F`.
-- Logo: `assets/logo-mark.svg`.
+- Logo: `assets/logo-mark.svg` (copy in `web/public/logo.svg`): a line that rises, dips once in red and ends in a white dot. PNGs in `assets/` and `web/public/apple-touch-icon.png` are rendered from it.
 - Spanish by default with an EN toggle. No jargon without a tooltip. One question per screen in the questionnaire.
 - Mobile first, fast: static pages where possible, API calls only for results.
 - Never show the user's data to third parties. Nothing is stored server side for now; saving is a JSON/CSV file the
