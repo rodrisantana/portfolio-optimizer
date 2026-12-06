@@ -10,6 +10,7 @@ const DICT = {
   nav_portfolio: ["Mi cartera", "My portfolio"],
   nav_design_short: ["Diseñar", "Design"],
   nav_portfolio_short: ["Cartera", "Portfolio"],
+  nav_lab: ["Optimizar", "Optimise"],
   footer_short: [
     "Herramienta educativa. No es asesoramiento financiero ni una recomendación personalizada.",
     "Educational tool. Not financial advice or a personalised recommendation.",
@@ -40,6 +41,11 @@ const DICT = {
   card_portfolio_txt: [
     "Importa tu cartera y mira el reparto, lo que te cuesta, los impuestos si vendieras y cómo rebalancearla hacia tu perfil.",
     "Import your portfolio and see its mix, what it costs, the tax if you sold and how to rebalance it towards your profile.",
+  ],
+  card_lab: ["Optimiza y prueba", "Optimise and test"],
+  card_lab_txt: [
+    "Compara tu reparto con el de menos riesgo o el de mejor rentabilidad por riesgo, y mira qué habría pasado con cada uno desde 2008.",
+    "Compare your mix with the lowest-risk one or the best return per unit of risk, and see how each would have done since 2008.",
   ],
   open: ["Abrir", "Open"],
   quiz_step: ["Paso", "Step"],

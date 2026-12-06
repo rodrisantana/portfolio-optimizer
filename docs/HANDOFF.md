@@ -10,7 +10,8 @@ Turn Portfolio Optimizer into a tool that a beginner can use without knowing fin
 1. **Diseñar**: a short questionnaire builds an educational model portfolio (allocation plus example products).
 2. **Mi cartera**: import or type your holdings, see the breakdown, rebalancing and tax impact.
 3. **Objetivos y plan**: emergency fund, home and mortgage, car, retirement, and one monthly plan for all of them.
-4. **Avanzado**: optimiser and efficient frontier, backtest.
+4. **Optimizar**: alternatives to your mix (lowest risk, best return per risk...), efficient frontier and backtest, with a
+   no-look-ahead (walk-forward) test in the advanced options.
 5. **Chat**: "Copiar para tu IA" button, plus Gemini and Claude chats with usage limits (phase 3).
 
 Everything is educational. In Spain a personalised recommendation is investment advice (MiFID II, CNMV), so the
@@ -24,11 +25,18 @@ UI must call the result a "cartera modelo educativa" and show the disclaimer on 
 | API | FastAPI, Vercel Python function | `api/index.py`, deps in `api/requirements.txt` |
 | Web | Next.js 16 (App Router) + TypeScript + Tailwind 4 | `web/` |
 | Hosting | Vercel free tier, one project with two Services (`vercel.json`) | `api/` and `web/` |
+| Prices | Weekly euro prices for the catalogue, refreshed every Saturday by a GitHub Action | `portfolio_optimizer/market_data.json`, `scripts/build_market_data.py`, `.github/workflows/market-data.yml` |
 | Current app | Streamlit, stays online until the new web replaces it | `app.py` |
 
-The API only imports light modules (`profile`, `goals`, `catalog`, `tax`, `tabular`, `labels`, `myportfolio`): no pandas, SciPy or yfinance, so cold
-starts stay short. Keep it that way. Anything that needs market data (optimiser, backtest) will get its own
-endpoint later with caching.
+The API only imports light modules (`profile`, `goals`, `catalog`, `tax`, `tabular`, `labels`, `myportfolio`, `lab`): no pandas, SciPy
+or yfinance, so cold starts stay short. Keep it that way.
+
+Market data: the API never downloads prices. `scripts/build_market_data.py` (pandas + yfinance, run by the
+`Market data` workflow every Saturday, or by hand from the Actions tab) writes one weekly series per catalogue
+product into `portfolio_optimizer/market_data.json` (~400 KB) and commits it to `main`. Funds without enough
+history are simulated from their index ETF minus the fee difference, as in the Streamlit app. If Yahoo fails
+for more than 10 % of the products the workflow keeps last week's file. The source is swappable: only that
+script talks to the provider. `--offline` rebuilds from `data/cache`.
 
 Run the API locally:
 
@@ -73,6 +81,7 @@ If that copy ever fails on Vercel, the fallback is to deploy the API elsewhere (
 | `web/lib/i18n.tsx` | ES/EN dictionary and `useLang()` (`t(key)` or `tx(es, en)`) |
 | `web/lib/useCalc.ts` | debounced API call hook |
 | `web/app/cartera` + `components/Portfolio.tsx` | Mi cartera: summary first (value, gain, cost, expected return, tax), then the editor (import CSV/Excel, export CSV, template), spread, product by product (cards on phones, table from `md`), projection and rebalance ("Qué hacer ahora" first, deviation figures after) |
+| `web/app/optimizar` + `components/Lab.tsx` | Optimizar: products (from Mi cartera, the model or picked), alternatives, risk/return chart, history, advanced options; saved in `po.lab` |
 | `web/lib/storage.ts` | localStorage keys (`po.answers`, `po.portfolio`, `po.model`), example portfolio, CSV export |
 
 The result page saves the model portfolio in `po.model`, so "Mi cartera" can rebalance towards it.
@@ -100,6 +109,8 @@ Nothing leaves the browser except the API calls, and the API stores nothing.
 | POST | `/api/portfolio/rebalance` | `{holdings, target, suggestions, new_cash, allow_sells}` gives orders by asset class with tax per sale |
 | POST | `/api/portfolio/import` | `{filename, content_base64}` (CSV or .xlsx, max 2 MB) gives holdings |
 | GET | `/api/portfolio/template` | CSV template |
+| POST | `/api/lab` | `{positions, strategies, max_weight, start_year, rebalance, initial, monthly, cost_bps, walk_forward_years}` gives alternatives with weights and stats, frontier, correlation and history with metrics |
+| GET | `/api/lab/info` | date of the price file and available strategies |
 
 The schemas and limits are in `/api/docs`. Amounts in euros, rates as decimals (0.03 = 3 %).
 
@@ -152,5 +163,5 @@ From the design pass. None of these block the web; the client works around them 
 | 4 | Design polish (landing, questionnaire, result, goals) | done, PR from `claude/web-design-polish`; done without Juice, which was not available in that session |
 | 4 | "Mi cartera" in the web (`myportfolio.py`, `/cartera`) | done, tested |
 | 4 | Design pass on "Mi cartera" with Juice (hierarchy, phones at 390 px, `Result.tsx` uses API labels) | PR from `claude/web-cartera-design`, waiting for review; screenshots in `docs/img/cartera-design/` |
-| 4 | Optimiser and backtest from Streamlit | pending |
+| 4 | Optimiser and backtest in the web (`lab.py`, `/optimizar`, weekly price file) | done, tested |
 | 4 | Vercel deploy | pending |

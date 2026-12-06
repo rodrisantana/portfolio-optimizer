@@ -226,6 +226,95 @@ export interface Rebalance {
   sells: number;
 }
 
+export type Strategy =
+  | "min_variance"
+  | "max_sharpe"
+  | "max_diversification"
+  | "risk_parity"
+  | "inverse_volatility"
+  | "equal_weight";
+export type RebalanceRule = "monthly" | "quarterly" | "annual" | "never";
+
+export interface LabAsset {
+  key: string;
+  name: string;
+  short: string;
+  kind: string;
+  kind_label: string;
+  asset_class: string;
+  class_label: string;
+  expected_return: number;
+  volatility: number;
+  history_return: number;
+  source: "real" | "proxy" | "account";
+  proxy?: string;
+  own_since?: string | null;
+  guessed?: boolean;
+}
+
+export interface LabPortfolio {
+  id: "current" | Strategy;
+  name: string;
+  explain: string;
+  weights: number[];
+  expected_return: number;
+  volatility: number;
+  sharpe: number;
+  median_growth: number;
+  risk_contributions: number[];
+}
+
+export interface LabMetrics {
+  cagr: number;
+  volatility: number;
+  max_drawdown: number;
+  drawdown_start: string;
+  drawdown_bottom: string;
+  recovery_weeks: number | null;
+  worst_year: { year: number; return: number } | null;
+  best_year: { year: number; return: number } | null;
+  final_value: number;
+  invested: number;
+  years: number;
+}
+
+export interface LabHistory {
+  id: string;
+  name: string;
+  walk_forward: boolean;
+  dates: string[];
+  wealth: number[];
+  invested: number[];
+  metrics: LabMetrics;
+}
+
+export interface LabResult {
+  updated: string;
+  window: { start: string; end: string; weeks: number; limiting: string };
+  risk_free: number;
+  max_weight: number;
+  assets: LabAsset[];
+  portfolios: LabPortfolio[];
+  frontier: { expected_return: number; volatility: number }[];
+  correlation: number[][];
+  history: LabHistory[];
+  notes: string[];
+  warnings: string[];
+}
+
+export interface LabRequest {
+  positions: Holding[];
+  strategies: Strategy[];
+  max_weight: number;
+  start_year: number | null;
+  rebalance: RebalanceRule;
+  initial: number;
+  monthly: number;
+  cost_bps: number;
+  walk_forward_years: number | null;
+  lang: string;
+}
+
 export class ApiError extends Error {}
 
 async function call<T>(path: string, body?: unknown): Promise<T> {
@@ -272,6 +361,8 @@ export const api = {
   }) => call<Rebalance>("/portfolio/rebalance", b),
   importFile: (filename: string, content_base64: string) =>
     call<{ positions: Holding[]; truncated: boolean }>("/portfolio/import", { filename, content_base64 }),
+  lab: (b: LabRequest) => call<LabResult>("/lab", b),
+  labInfo: () => call<{ updated: string; start: string; products: number }>("/lab/info"),
   instruments: (q = "", limit = 200) =>
     call<{ symbol: string; name: string; short: string; kind: string; isin: string }[]>(
       `/instruments?q=${encodeURIComponent(q)}&limit=${limit}`,

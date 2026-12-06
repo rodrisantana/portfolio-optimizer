@@ -90,3 +90,18 @@ def test_portfolio_endpoints():
     assert client.post("/api/portfolio/import", json={"filename": "a.csv", "content_base64": "%%%"}).status_code == 422
     rec = client.post("/api/recommend", json={"answers": ANSWERS}).json()
     assert rec["allocation_labels"]["Equity"] == "Renta variable" and rec["suggestions"]["Equity"]
+
+
+def test_lab_endpoints():
+    info = client.get("/api/lab/info").json()
+    assert info["products"] > 40 and "max_sharpe" in info["strategies"]
+    body = {"positions": [{"identifier": "EUNL.DE", "value": 7000}, {"identifier": "SXRQ.DE", "value": 3000}],
+            "strategies": ["min_variance", "max_sharpe"], "max_weight": 0.8, "monthly": 100}
+    r = client.post("/api/lab", json=body)
+    assert r.status_code == 200
+    out = r.json()
+    assert [p["id"] for p in out["portfolios"]] == ["current", "min_variance", "max_sharpe"]
+    assert out["history"][0]["metrics"]["invested"] > 10_000
+    assert client.post("/api/lab", json={**body, "strategies": ["magic"]}).status_code == 422
+    one = {"positions": [{"identifier": "EUNL.DE", "value": 1}]}
+    assert client.post("/api/lab", json=one).status_code == 422
