@@ -72,6 +72,17 @@ Production: https://portfolio-optimizer-eta.vercel.app (Vercel project `portfoli
 Services, root `./`, no environment variables). Every push to `main` deploys to production. The Vercel GitHub App
 is installed on the personal account with access to this repository only.
 
+### Chat (Gemini)
+
+`portfolio_optimizer/chat.py` calls the Gemini REST API with the standard library. Vercel environment variables:
+`GEMINI_API_KEY` (required, never in the repo), `GEMINI_MODEL` (default `gemini-flash-latest`), `CHAT_DAILY_PER_IP`
+(30) and `CHAT_DAILY_GLOBAL` (400). The daily counters are in memory, so per serverless instance: the hard cap is the
+free-tier quota of the Gemini API, and the page allows 15 questions per visit. Visitors are counted by a salted hash
+of the IP. The key's project has no billing linked: it never costs anything, but on the free tier Google may use the
+prompts to improve its models, and the chat says so before the first question. Linking billing later would switch to
+the paid tier (prompts not used for training); then add a budget alert and a daily quota in Google Cloud.
+Nothing saved on the page is sent unless the visitor ticks "Adjuntar el reparto" (weights only, no amounts).
+
 ### Web structure
 
 | Path | What |
@@ -86,6 +97,7 @@ is installed on the personal account with access to this repository only.
 | `web/lib/useCalc.ts` | debounced API call hook |
 | `web/app/cartera` + `components/Portfolio.tsx` | Mi cartera: summary first (value, gain, cost, expected return, tax), then the editor (import CSV/Excel, export CSV, template), spread, product by product (cards on phones, table from `md`), projection and rebalance ("Qué hacer ahora" first, deviation figures after) |
 | `web/app/optimizar` + `components/Lab.tsx` | Optimizar: products (from Mi cartera, the model or picked), alternatives, risk/return chart, history, advanced options; saved in `po.lab` |
+| `web/components/Chat.tsx` | floating "Pregunta" chat on every page (mounted in `app/layout.tsx`, hidden while `/api/chat/status` says disabled) |
 | `web/lib/storage.ts` | localStorage keys (`po.answers`, `po.portfolio`, `po.model`), example portfolio, CSV export |
 
 The result page saves the model portfolio in `po.model`, so "Mi cartera" can rebalance towards it.
@@ -114,6 +126,8 @@ Nothing leaves the browser except the API calls, and the API stores nothing.
 | POST | `/api/portfolio/import` | `{filename, content_base64}` (CSV or .xlsx, max 2 MB) gives holdings |
 | GET | `/api/portfolio/template` | CSV template |
 | POST | `/api/lab` | `{positions, strategies, max_weight, start_year, rebalance, initial, monthly, cost_bps, walk_forward_years}` gives alternatives with weights and stats, frontier, correlation and history with metrics |
+| GET | `/api/chat/status` | whether the chat is on (`GEMINI_API_KEY` set) and the daily limit per visitor |
+| POST | `/api/chat` | `{messages, page, context, lang}` gives `{answer, remaining_today}`; 429 when a limit is hit, 503 without a key |
 | GET | `/api/lab/info` | date of the price file and available strategies |
 
 The schemas and limits are in `/api/docs`. Amounts in euros, rates as decimals (0.03 = 3 %).
@@ -162,10 +176,10 @@ From the design pass. None of these block the web; the client works around them 
 | 2 | Life goals (`goals.py`) | done, tested |
 | 2 | FastAPI (`api/index.py`) | done, tested |
 | 3 | "Copiar para tu IA" button | done |
-| 3 | Gemini chat (free API tier, key in Vercel env) with per-visit and daily limits | pending, needs a key |
+| 3 | Gemini chat with per-visit and daily limits (`chat.py`, `Chat.tsx`) | done, tested with a mocked model; key in Vercel, free tier (no billing) |
 | 4 | Next.js web base in `web/` (landing, questionnaire, goals) | done, cloud |
 | 4 | Design polish (landing, questionnaire, result, goals) | done, PR from `claude/web-design-polish`; done without Juice, which was not available in that session |
 | 4 | "Mi cartera" in the web (`myportfolio.py`, `/cartera`) | done, tested |
-| 4 | Design pass on "Mi cartera" with Juice (hierarchy, phones at 390 px, `Result.tsx` uses API labels) | PR from `claude/web-cartera-design`, waiting for review; screenshots in `docs/img/cartera-design/` |
+| 4 | Design pass on "Mi cartera" with Juice (hierarchy, phones at 390 px, `Result.tsx` uses API labels) | done (PR #11); screenshots in `docs/img/cartera-design/` |
 | 4 | Optimiser and backtest in the web (`lab.py`, `/optimizar`, weekly price file) | done, tested |
 | 4 | Vercel deploy | done, https://portfolio-optimizer-eta.vercel.app (`/api/health`, `/api/lab/info` and all pages checked) |

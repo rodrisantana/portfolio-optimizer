@@ -1,5 +1,6 @@
 import type { Metadata, Viewport } from "next";
 import { Geist, Geist_Mono } from "next/font/google";
+import { ChatWidget } from "@/components/Chat";
 import { Footer, Nav } from "@/components/Nav";
 import { LangProvider } from "@/lib/i18n";
 import "./globals.css";
@@ -24,6 +25,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
           <Nav />
           <main className="mx-auto w-full max-w-6xl flex-1 px-4">{children}</main>
           <Footer />
+          <ChatWidget />
         </LangProvider>
       </body>
     </html>

@@ -315,6 +315,11 @@ export interface LabRequest {
   lang: string;
 }
 
+export interface ChatMessage {
+  role: "user" | "assistant";
+  content: string;
+}
+
 export class ApiError extends Error {}
 
 async function call<T>(path: string, body?: unknown): Promise<T> {
@@ -362,6 +367,9 @@ export const api = {
   importFile: (filename: string, content_base64: string) =>
     call<{ positions: Holding[]; truncated: boolean }>("/portfolio/import", { filename, content_base64 }),
   lab: (b: LabRequest) => call<LabResult>("/lab", b),
+  chatStatus: () => call<{ enabled: boolean; per_day: number }>("/chat/status"),
+  chat: (b: { messages: ChatMessage[]; page: string; context: string; lang: string }) =>
+    call<{ answer: string; remaining_today: number }>("/chat", b),
   labInfo: () => call<{ updated: string; start: string; products: number }>("/lab/info"),
   instruments: (q = "", limit = 200) =>
     call<{ symbol: string; name: string; short: string; kind: string; isin: string }[]>(
