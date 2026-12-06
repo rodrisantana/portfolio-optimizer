@@ -64,3 +64,21 @@ input[type="number"] {
   outline: 2px solid var(--c1);
   outline-offset: 2px;
 }
+
+/* Result summary: sticky beside the details only when the screen is tall enough to show all of it. */
+@media (min-width: 1024px) and (min-height: 880px) {
+  .sticky-tall {
+    position: sticky;
+    top: 6rem;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    transition-duration: 0.01ms !important;
+    animation-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
