@@ -79,7 +79,7 @@ def test_upstream_errors_become_short_messages(fresh, monkeypatch):
 
     monkeypatch.setattr(chat, "_post", rate_limited)
     r = client.post("/api/chat", json=Q)
-    assert r.status_code == 429 and "minuto" in r.json()["detail"]
+    assert r.status_code == 429 and "en un rato" in r.json()["detail"]
 
     monkeypatch.setattr(chat, "_post", lambda *a: {"promptFeedback": {"blockReason": "SAFETY"}})
     assert client.post("/api/chat", json=Q).status_code == 502
