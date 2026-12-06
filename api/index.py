@@ -9,6 +9,8 @@ Run locally:  uvicorn api.index:app --reload
 
 from __future__ import annotations
 
+import base64
+import binascii
 import os
 import sys
 from pathlib import Path
@@ -22,7 +24,10 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
 from portfolio_optimizer import __version__, goals  # noqa: E402
 from portfolio_optimizer.catalog import CATALOG, find  # noqa: E402
+from portfolio_optimizer.myportfolio import Position as MyPosition  # noqa: E402
+from portfolio_optimizer.myportfolio import analyse, rebalance  # noqa: E402
 from portfolio_optimizer.profile import QUESTIONS, questions, recommend  # noqa: E402
+from portfolio_optimizer.tabular import TEMPLATE, parse_rows  # noqa: E402
 
 Lang = Literal["es", "en"]
 Money = Field(ge=0, le=1e8)
@@ -146,6 +151,39 @@ class PlanIn(BaseModel):
     income: Literal["unstable", "stable", "very_stable"] = "stable"
 
 
+class HoldingIn(BaseModel):
+    identifier: str = Field("", max_length=40)
+    name: str = Field("", max_length=120)
+    value: float = Field(ge=0, le=1e9)
+    cost: float = Field(0.0, ge=0, le=1e9)
+    kind: Literal["", "Account", "Deposit"] = ""
+    rate: float | None = Field(None, ge=-0.05, le=0.5)
+
+
+class AnalyseIn(BaseModel):
+    positions: list[HoldingIn] = Field(min_length=1, max_length=100)
+    monthly: float = Field(0.0, ge=0, le=1e7)
+    lang: Lang = "es"
+
+
+class RebalanceIn(BaseModel):
+    positions: list[HoldingIn] = Field(min_length=1, max_length=100)
+    target: dict[str, float]
+    suggestions: dict[str, str] = Field(default_factory=dict)
+    new_cash: float = Field(0.0, ge=-1e9, le=1e9)
+    allow_sells: bool = False
+    lang: Lang = "es"
+
+
+class ImportIn(BaseModel):
+    filename: str = Field(max_length=200)
+    content_base64: str = Field(max_length=2_800_000)  # about 2 MB of file
+
+
+def _positions(items: list[HoldingIn]) -> list[MyPosition]:
+    return [MyPosition(h.identifier.strip(), h.name.strip(), h.value, h.cost, h.kind, h.rate) for h in items]
+
+
 # --------------------------------------------------------------------------- routes
 @app.get("/api/health")
 def health() -> dict:
@@ -239,3 +277,41 @@ def post_survival(b: SurvivalIn) -> dict:
 def post_plan(b: PlanIn) -> dict:
     return goals.plan_goals([g.model_dump() for g in b.goals], b.monthly_saving, b.current_savings,
                             b.monthly_expenses, b.income)
+
+
+@app.post("/api/portfolio/analyse")
+def post_analyse(b: AnalyseIn) -> dict:
+    try:
+        return analyse(_positions(b.positions), b.lang, b.monthly)
+    except ValueError as e:
+        raise HTTPException(422, str(e)) from None
+
+
+@app.post("/api/portfolio/rebalance")
+def post_rebalance(b: RebalanceIn) -> dict:
+    if len(b.target) > 10 or any(not 0 <= w <= 1 for w in b.target.values()):
+        raise HTTPException(422, "target must map up to 10 asset classes to weights between 0 and 1")
+    try:
+        return rebalance(_positions(b.positions), b.target, b.suggestions, b.new_cash, b.allow_sells, b.lang)
+    except ValueError as e:
+        raise HTTPException(422, str(e)) from None
+
+
+@app.post("/api/portfolio/import")
+def post_import(b: ImportIn) -> dict:
+    try:
+        content = base64.b64decode(b.content_base64, validate=True)
+    except (binascii.Error, ValueError):
+        raise HTTPException(422, "The file could not be decoded") from None
+    try:
+        rows = parse_rows(content, b.filename)
+    except ValueError as e:
+        raise HTTPException(422, str(e)) from None
+    except Exception:
+        raise HTTPException(422, "The file could not be read. Use CSV or .xlsx with a header row.") from None
+    return {"positions": rows[:100], "truncated": len(rows) > 100}
+
+
+@app.get("/api/portfolio/template")
+def get_template() -> dict:
+    return {"filename": "plantilla-cartera.csv", "content": TEMPLATE}

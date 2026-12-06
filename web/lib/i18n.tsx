@@ -38,8 +38,8 @@ const DICT = {
   ],
   card_portfolio: ["Analiza lo que ya tienes", "Analyse what you own"],
   card_portfolio_txt: [
-    "Importa tu cartera y mira el reparto, el rebalanceo, los impuestos, el optimizador y el backtest.",
-    "Import your portfolio and see the breakdown, rebalancing, taxes, the optimiser and the backtest.",
+    "Importa tu cartera y mira el reparto, lo que te cuesta, los impuestos si vendieras y cómo rebalancearla hacia tu perfil.",
+    "Import your portfolio and see its mix, what it costs, the tax if you sold and how to rebalance it towards your profile.",
   ],
   open: ["Abrir", "Open"],
   quiz_step: ["Paso", "Step"],

@@ -4,7 +4,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useLang } from "@/lib/i18n";
-import { ANALYSIS_URL, REPO_URL } from "@/lib/links";
+import { REPO_URL } from "@/lib/links";
 
 export function Nav() {
   const { t, lang, setLang } = useLang();
@@ -36,10 +36,7 @@ export function Nav() {
         <div className="flex min-w-0 items-center gap-1 overflow-x-auto">
           {item("/disenar", t("nav_design"), t("nav_design_short"))}
           {item("/objetivos", t("nav_goals"))}
-          <a href={`${ANALYSIS_URL}?lang=${lang}`} className="whitespace-nowrap rounded-full px-3 py-1.5 text-sm text-muted hover:text-text">
-            <span className="sm:hidden">{t("nav_portfolio_short")}</span>
-            <span className="hidden sm:inline">{t("nav_portfolio")}</span> ↗
-          </a>
+          {item("/cartera", t("nav_portfolio"), t("nav_portfolio_short"))}
         </div>
         <div className="flex shrink-0 rounded-full border border-line p-0.5 text-xs">
           {(["es", "en"] as const).map((l) => (

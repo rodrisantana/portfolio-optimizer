@@ -2,16 +2,15 @@
 
 import Link from "next/link";
 import { useLang } from "@/lib/i18n";
-import { ANALYSIS_URL } from "@/lib/links";
 import { eur, pct } from "@/lib/format";
 import { PALETTE } from "./ui";
 
 export function Landing() {
-  const { t, tx, lang } = useLang();
+  const { t, tx } = useLang();
   const cards = [
     { href: "/disenar", title: t("card_design"), txt: t("card_design_txt"), n: "01" },
     { href: "/objetivos", title: t("card_goals"), txt: t("card_goals_txt"), n: "02" },
-    { href: `${ANALYSIS_URL}?lang=${lang}`, title: t("card_portfolio"), txt: t("card_portfolio_txt"), n: "03", ext: true },
+    { href: "/cartera", title: t("card_portfolio"), txt: t("card_portfolio_txt"), n: "03" },
   ];
   const trust = [t("trust_free"), t("trust_signup"), t("trust_data")];
 
@@ -70,7 +69,7 @@ export function Landing() {
                 <div className="flex items-center justify-between">
                   <span className="font-mono text-xs text-muted">{c.n}</span>
                   <span aria-hidden className="text-muted transition group-hover:translate-x-0.5 group-hover:text-text">
-                    {c.ext ? "↗" : "→"}
+                    →
                   </span>
                 </div>
                 <h3 className="mt-8 text-lg font-semibold">{c.title}</h3>
@@ -78,11 +77,7 @@ export function Landing() {
               </>
             );
             const cls = "group block rounded-2xl border border-line bg-surface p-6 transition hover:border-muted";
-            return c.ext ? (
-              <a key={c.n} href={c.href} className={cls}>
-                {inner}
-              </a>
-            ) : (
+            return (
               <Link key={c.n} href={c.href} className={cls}>
                 {inner}
               </Link>

@@ -16,7 +16,8 @@ from __future__ import annotations
 
 from dataclasses import asdict, dataclass, field
 
-from .catalog import CATALOG, COMMODITIES, CRYPTO, EQUITY, FIXED_INCOME, FUND_KINDS, MONEY_MARKET, Instrument
+from .catalog import CATALOG, COMMODITIES, CRYPTO, EQUITY, FIXED_INCOME, FUND_KINDS, MONEY_MARKET, Instrument, find
+from .labels import label as kind_label
 
 # --------------------------------------------------------------------------- questionnaire
 # Each question: id, type ("choice" or "number"), options as (value, score, label_en, label_es).
@@ -135,6 +136,7 @@ class Position:
     ter: float
     reason: str
     label: str = ""
+    kind_label: str = ""
 
 
 @dataclass
@@ -152,11 +154,27 @@ class Recommendation:
     weighted_ter: float
     equity_bounds: tuple[float, float]  # range the optimiser may use for this profile
     notes: list[str] = field(default_factory=list)
+    lang: str = "es"
 
     def to_dict(self) -> dict:
         d = asdict(self)
         d["equity_bounds"] = list(self.equity_bounds)
+        d["allocation_labels"] = {k: kind_label(k, self.lang) for k in self.allocation}
+        d["suggestions"] = suggestions(self)
+        d.pop("lang")
         return d
+
+
+def suggestions(rec: Recommendation) -> dict[str, str]:
+    """Product to buy for each asset class when the user holds none: the one with the largest weight."""
+    out: dict[str, tuple[float, str]] = {}
+    for p in rec.positions:
+        inst = find(p.symbol)
+        if inst is None:
+            continue
+        if p.weight > out.get(inst.asset_class, (0.0, ""))[0]:
+            out[inst.asset_class] = (p.weight, p.symbol)
+    return {k: v[1] for k, v in out.items()}
 
 
 def _option(question_id: str, value: str):
@@ -264,7 +282,8 @@ def recommend(answers: dict, lang: str = "es") -> Recommendation:
         why = _t(lang, f"cheapest {pick.kind.lower()} for this part (TER {pick.ter:.2%})",
                  f"el producto más barato para esta parte (TER {pick.ter * 100:.2f} %)")
         label = SLEEVE_NAMES_ES.get(sleeve, sleeve) if lang == "es" else sleeve
-        positions.append(Position(sleeve, weight, pick.symbol, pick.name, pick.kind, pick.ter, why, label))
+        positions.append(Position(sleeve, weight, pick.symbol, pick.name, pick.kind, pick.ter, why, label,
+                                  kind_label(pick.kind, lang)))
     if vehicle == "funds" and any(p.kind not in FUND_KINDS for p in positions):
         notes.append(_t(lang, "Gold and bitcoin have no index fund, so they use an ETC/ETN (no tax-free switch).",
                         "El oro y el bitcoin no tienen fondo indexado: se usa un ETC/ETN (sin traspaso fiscal)."))
@@ -297,7 +316,8 @@ def recommend(answers: dict, lang: str = "es") -> Recommendation:
     weighted_ter = sum(p.weight * p.ter for p in positions)
     lo, hi = max(0.0, eq - 0.10), min(1.0, eq + 0.10)
     return Recommendation(round(score, 1), profile, _t(lang, *PROFILE_NAMES[profile]), alloc, sleeves, positions,
-                          reasons, warnings, round(emergency, 2), round(investable, 2), weighted_ter, (lo, hi), notes)
+                          reasons, warnings, round(emergency, 2), round(investable, 2), weighted_ter, (lo, hi), notes,
+                          lang)
 
 
 def questions(lang: str = "es") -> list[dict]:

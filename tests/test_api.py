@@ -66,3 +66,27 @@ def test_goal_endpoints():
                                                 "monthly_expenses": 1200}).json()
     assert plan["goals"][0]["name"] == "emergency_fund"
     assert client.post("/api/goals/emergency", json={"monthly_expenses": 1000}).json()["target"] == 6000
+
+
+PORTFOLIO = [{"identifier": "EUNL.DE", "value": 10000, "cost": 8000},
+             {"name": "Cuenta remunerada", "value": 5000, "kind": "Account", "rate": 0.02}]
+
+
+def test_portfolio_endpoints():
+    import base64
+
+    a = client.post("/api/portfolio/analyse", json={"positions": PORTFOLIO, "monthly": 100}).json()
+    assert a["total"] == 15000 and a["breakdown"]["asset_class"]
+    assert client.post("/api/portfolio/analyse", json={"positions": []}).status_code == 422
+    assert client.post("/api/portfolio/analyse", json={"positions": [{"value": 0}]}).status_code == 422
+    rb = client.post("/api/portfolio/rebalance", json={"positions": PORTFOLIO, "target": {"Equity": 0.5,
+                                                       "Money market": 0.5}, "new_cash": 1000}).json()
+    assert rb["sells"] == 0
+    assert client.post("/api/portfolio/rebalance", json={"positions": PORTFOLIO, "target": {"Equity": 2}}).status_code == 422
+    tpl = client.get("/api/portfolio/template").json()
+    imp = client.post("/api/portfolio/import", json={"filename": tpl["filename"],
+                                                     "content_base64": base64.b64encode(tpl["content"].encode()).decode()})
+    assert imp.status_code == 200 and len(imp.json()["positions"]) == 4
+    assert client.post("/api/portfolio/import", json={"filename": "a.csv", "content_base64": "%%%"}).status_code == 422
+    rec = client.post("/api/recommend", json={"answers": ANSWERS}).json()
+    assert rec["allocation_labels"]["Equity"] == "Renta variable" and rec["suggestions"]["Equity"]

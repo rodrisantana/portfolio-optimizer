@@ -26,7 +26,10 @@ its index by roughly its fee difference (the conclusion of the SPIVA scorecards)
 
 from __future__ import annotations
 
-import pandas as pd
+from typing import TYPE_CHECKING
+
+if TYPE_CHECKING:
+    import pandas as pd
 
 from .catalog import COMMODITIES, CRYPTO, EQUITY, FIXED_INCOME, MONEY_MARKET, Instrument
 
@@ -73,6 +76,8 @@ PREMIUM_STYLES = {"Small cap", "Small cap value", "Value"}
 
 
 def preset_table(name: str) -> pd.DataFrame:
+    import pandas as pd
+
     rows = PRESETS[name]
     return pd.DataFrame({"Assumption": list(rows), "Mean %": [v[0] * 100 for v in rows.values()],
                          "Compound %": [v[1] * 100 for v in rows.values()],
@@ -106,17 +111,23 @@ def long_term_returns(instruments: dict[str, Instrument], ter: pd.Series | None 
     ``instruments`` maps the column label to its (possibly user-edited)
     description; ``ter`` overrides the catalogue TERs when given.
     """
-    cma = {**DEFAULT_CMA, **(cma or {})}
-    out = {}
-    for label, inst in instruments.items():
-        if inst.rate is not None:                       # account or deposit: you know the rate
-            out[label] = inst.rate
-            continue
-        gross = sum(w * _component(c, inst, cma) for c, w in inst.exposures.items())
-        fee = float(ter[label]) if ter is not None and label in ter else inst.ter
-        alpha = active_alpha if inst.management == "Active" else 0.0
-        out[label] = gross - fee + alpha
+    import pandas as pd
+
+    out = {label: expected_return(inst, cma, float(ter[label]) if ter is not None and label in ter else None,
+                                  active_alpha)
+           for label, inst in instruments.items()}
     return pd.Series(out)
+
+
+def expected_return(inst: Instrument, cma: dict[str, float] | None = None, ter: float | None = None,
+                    active_alpha: float = 0.0) -> float:
+    """Long-term expected (mean) return of one product, net of its TER. Accounts return their rate."""
+    if inst.rate is not None:
+        return inst.rate
+    cma = {**DEFAULT_CMA, **(cma or {})}
+    gross = sum(w * _component(c, inst, cma) for c, w in inst.exposures.items())
+    fee = inst.ter if ter is None else ter
+    return gross - fee + (active_alpha if inst.management == "Active" else 0.0)
 
 
 def median_growth(mean: float, vol: float) -> float:
