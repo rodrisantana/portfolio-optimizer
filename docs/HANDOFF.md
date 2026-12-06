@@ -68,6 +68,10 @@ A service root must be self-contained, so the API's build step copies `portfolio
 If that copy ever fails on Vercel, the fallback is to deploy the API elsewhere (Hugging Face Spaces) and set
 `API_URL` on the web at build time.
 
+Production: https://portfolio-optimizer-eta.vercel.app (Vercel project `portfolio-optimizer`, Hobby plan, preset
+Services, root `./`, no environment variables). Every push to `main` deploys to production. The Vercel GitHub App
+is installed on the personal account with access to this repository only.
+
 ### Web structure
 
 | Path | What |
@@ -164,4 +168,4 @@ From the design pass. None of these block the web; the client works around them 
 | 4 | "Mi cartera" in the web (`myportfolio.py`, `/cartera`) | done, tested |
 | 4 | Design pass on "Mi cartera" with Juice (hierarchy, phones at 390 px, `Result.tsx` uses API labels) | PR from `claude/web-cartera-design`, waiting for review; screenshots in `docs/img/cartera-design/` |
 | 4 | Optimiser and backtest in the web (`lab.py`, `/optimizar`, weekly price file) | done, tested |
-| 4 | Vercel deploy | pending |
+| 4 | Vercel deploy | done, https://portfolio-optimizer-eta.vercel.app (`/api/health`, `/api/lab/info` and all pages checked) |
