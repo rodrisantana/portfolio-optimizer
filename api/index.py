@@ -17,13 +17,13 @@ import sys
 from pathlib import Path
 from typing import Literal
 
-from fastapi import FastAPI, HTTPException, Query
+from fastapi import FastAPI, HTTPException, Query, Request
 from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel, Field
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
-from portfolio_optimizer import __version__, goals, lab  # noqa: E402
+from portfolio_optimizer import __version__, chat, goals, lab  # noqa: E402
 from portfolio_optimizer.catalog import CATALOG, find  # noqa: E402
 from portfolio_optimizer.myportfolio import Position as MyPosition  # noqa: E402
 from portfolio_optimizer.myportfolio import analyse, rebalance  # noqa: E402
@@ -190,6 +190,18 @@ class LabIn(BaseModel):
     lang: Lang = "es"
 
 
+class ChatMessage(BaseModel):
+    role: Literal["user", "assistant"]
+    content: str = Field(min_length=1, max_length=2000)
+
+
+class ChatIn(BaseModel):
+    messages: list[ChatMessage] = Field(min_length=1, max_length=30)
+    page: str = Field("/", max_length=40)
+    context: str = Field("", max_length=1500)
+    lang: Lang = "es"
+
+
 class ImportIn(BaseModel):
     filename: str = Field(max_length=200)
     content_base64: str = Field(max_length=2_800_000)  # about 2 MB of file
@@ -346,3 +358,18 @@ def get_lab_info() -> dict:
     m = lab.market()
     return {"updated": m.updated, "start": str(m.dates[0]), "products": len(m.series),
             "strategies": list(lab.STRATEGIES), "walk_forward": list(lab.WALK_FORWARD)}
+
+
+@app.get("/api/chat/status")
+def get_chat_status() -> dict:
+    return {"enabled": chat.enabled(), "per_day": chat.LIMITER.per_visitor}
+
+
+@app.post("/api/chat")
+def post_chat(b: ChatIn, request: Request) -> dict:
+    forwarded = request.headers.get("x-forwarded-for", "").split(",")[0].strip()
+    ip = forwarded or request.headers.get("x-real-ip", "") or (request.client.host if request.client else "")
+    try:
+        return chat.ask([m.model_dump() for m in b.messages], b.lang, b.page, b.context, ip)
+    except chat.ChatError as e:
+        raise HTTPException(e.status, str(e)) from None

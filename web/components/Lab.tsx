@@ -208,7 +208,7 @@ function Products({
   hasPortfolio: boolean;
   hasModel: boolean;
 }) {
-  const { tx } = useLang();
+  const { tx, lang } = useLang();
   const [catalog, setCatalog] = useState<Catalog>([]);
   useEffect(() => {
     api.instruments("", 200).then(setCatalog).catch(() => setCatalog([]));
@@ -286,7 +286,7 @@ function Products({
                 />
                 <span className="mt-1 block truncate px-1 text-xs text-muted">
                   {isCash
-                    ? tx(`Cuenta remunerada al ${((r.rate ?? 0) * 100).toFixed(2)} % TAE`, `Savings account at ${((r.rate ?? 0) * 100).toFixed(2)}%`)
+                    ? tx(`Cuenta remunerada al ${pct(r.rate ?? 0, lang, 2)} TAE`, `Savings account at ${pct(r.rate ?? 0, lang, 2)}`)
                     : match
                       ? `${match.short || match.name} · ${match.kind}`
                       : r.name
