@@ -11,7 +11,7 @@ export const metadata: Metadata = {
   title: { default: "Portfolio Optimizer", template: "%s · Portfolio Optimizer" },
   description:
     "Diseña una cartera de fondos indexados y ETFs según tu perfil y planifica tus objetivos: casa, coche, jubilación y colchón de emergencia.",
-  icons: { icon: "/logo.svg" },
+  icons: { icon: "/logo.svg", apple: "/apple-touch-icon.png" },
 };
 
 export const viewport: Viewport = { themeColor: "#141519" };
