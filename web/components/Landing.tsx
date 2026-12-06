@@ -11,6 +11,7 @@ export function Landing() {
     { href: "/disenar", title: t("card_design"), txt: t("card_design_txt"), n: "01" },
     { href: "/objetivos", title: t("card_goals"), txt: t("card_goals_txt"), n: "02" },
     { href: "/cartera", title: t("card_portfolio"), txt: t("card_portfolio_txt"), n: "03" },
+    { href: "/optimizar", title: t("card_lab"), txt: t("card_lab_txt"), n: "04" },
   ];
   const trust = [t("trust_free"), t("trust_signup"), t("trust_data")];
 
@@ -62,7 +63,7 @@ export function Landing() {
         <h2 id="what" className="text-sm text-muted">
           {tx("Qué puedes hacer", "What you can do")}
         </h2>
-        <div className="mt-6 grid gap-4 md:grid-cols-3">
+        <div className="mt-6 grid gap-4 md:grid-cols-2 lg:grid-cols-4">
           {cards.map((c) => {
             const inner = (
               <>

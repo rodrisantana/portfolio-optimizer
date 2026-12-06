@@ -1,7 +1,8 @@
 """HTTP API for the web client (FastAPI, deployable as a Vercel Python function).
 
 Only the light, offline parts of the engine are exposed here: the profile questionnaire, the model
-portfolio, the catalogue and the life-goal calculators. None of them download market data, so responses
+portfolio, the catalogue, the life-goal calculators, the portfolio analysis and the optimiser lab. None of
+them download market data (the lab reads the weekly price file shipped with the package), so responses
 are fast and the function bundle stays small (FastAPI + NumPy).
 
 Run locally:  uvicorn api.index:app --reload
@@ -22,7 +23,7 @@ from pydantic import BaseModel, Field
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
-from portfolio_optimizer import __version__, goals  # noqa: E402
+from portfolio_optimizer import __version__, goals, lab  # noqa: E402
 from portfolio_optimizer.catalog import CATALOG, find  # noqa: E402
 from portfolio_optimizer.myportfolio import Position as MyPosition  # noqa: E402
 from portfolio_optimizer.myportfolio import analyse, rebalance  # noqa: E402
@@ -175,6 +176,20 @@ class RebalanceIn(BaseModel):
     lang: Lang = "es"
 
 
+class LabIn(BaseModel):
+    positions: list[HoldingIn] = Field(min_length=1, max_length=20)
+    strategies: list[Literal[lab.STRATEGIES]] = Field(  # type: ignore[valid-type]
+        default_factory=lambda: ["min_variance", "max_sharpe", "equal_weight"], max_length=6)
+    max_weight: float = Field(1.0, ge=0.05, le=1.0)
+    start_year: int | None = Field(None, ge=2000, le=2100)
+    rebalance: Literal[lab.REBALANCE] = "quarterly"  # type: ignore[valid-type]
+    initial: float = Field(10_000.0, gt=0, le=1e8)
+    monthly: float = Field(0.0, ge=0, le=1e6)
+    cost_bps: float = Field(10.0, ge=0, le=200)
+    walk_forward_years: float | None = Field(None, ge=1, le=10)
+    lang: Lang = "es"
+
+
 class ImportIn(BaseModel):
     filename: str = Field(max_length=200)
     content_base64: str = Field(max_length=2_800_000)  # about 2 MB of file
@@ -315,3 +330,19 @@ def post_import(b: ImportIn) -> dict:
 @app.get("/api/portfolio/template")
 def get_template() -> dict:
     return {"filename": "plantilla-cartera.csv", "content": TEMPLATE}
+
+
+@app.post("/api/lab")
+def post_lab(b: LabIn) -> dict:
+    try:
+        return lab.run(_positions(b.positions), b.lang, list(dict.fromkeys(b.strategies)), b.max_weight,
+                       b.start_year, b.rebalance, b.initial, b.monthly, b.cost_bps, b.walk_forward_years)
+    except ValueError as e:
+        raise HTTPException(422, str(e)) from None
+
+
+@app.get("/api/lab/info")
+def get_lab_info() -> dict:
+    m = lab.market()
+    return {"updated": m.updated, "start": str(m.dates[0]), "products": len(m.series),
+            "strategies": list(lab.STRATEGIES), "walk_forward": list(lab.WALK_FORWARD)}

@@ -12,7 +12,7 @@ export function Nav() {
   const item = (href: string, label: string, short?: string) => (
     <Link
       href={href}
-      className={`whitespace-nowrap rounded-full px-3 py-1.5 text-sm transition ${
+      className={`whitespace-nowrap rounded-full px-2.5 py-1.5 text-sm transition sm:px-3 ${
         path.startsWith(href) ? "bg-surface-2 text-text" : "text-muted hover:text-text"
       }`}
     >
@@ -37,6 +37,7 @@ export function Nav() {
           {item("/disenar", t("nav_design"), t("nav_design_short"))}
           {item("/objetivos", t("nav_goals"))}
           {item("/cartera", t("nav_portfolio"), t("nav_portfolio_short"))}
+          {item("/optimizar", t("nav_lab"))}
         </div>
         <div className="flex shrink-0 rounded-full border border-line p-0.5 text-xs">
           {(["es", "en"] as const).map((l) => (

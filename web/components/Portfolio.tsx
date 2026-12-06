@@ -5,7 +5,6 @@ import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from "reac
 import { api, type Analysis, type Holding, type HoldingRow, type Rebalance } from "@/lib/api";
 import { eur, pct } from "@/lib/format";
 import { useLang } from "@/lib/i18n";
-import { ANALYSIS_URL } from "@/lib/links";
 import { downloadText, EXAMPLE, KEYS, load, save, toCsv, type SavedModel } from "@/lib/storage";
 import { useCalc } from "@/lib/useCalc";
 import { AllocationBar, Button, Card, Notice, NumberField, Segmented, Stat, Tabs, Term } from "./ui";
@@ -78,12 +77,12 @@ function Page() {
 
       <p className="mt-6 max-w-3xl text-xs leading-relaxed text-muted">
         {tx(
-          "Análisis con fines educativos, no es asesoramiento financiero. Las rentabilidades esperadas usan las hipótesis a largo plazo de J.P. Morgan 2027 y no son una promesa. Los impuestos son una estimación con los tramos del ahorro del IRPF y el coste medio, sin compensar pérdidas de otros años. ¿Buscas el optimizador o el backtest? Siguen en la ",
-          "Educational analysis, not financial advice. Expected returns use J.P. Morgan's 2027 long-term assumptions and are not a promise. Taxes are an estimate with the Spanish savings brackets and average cost, without losses from other years. Looking for the optimiser or the backtest? They are still in the ",
+          "Análisis con fines educativos, no es asesoramiento financiero. Las rentabilidades esperadas usan las hipótesis a largo plazo de J.P. Morgan 2027 y no son una promesa. Los impuestos son una estimación con los tramos del ahorro del IRPF y el coste medio, sin compensar pérdidas de otros años. Para comparar repartos o ver qué habría pasado en el pasado, ve a ",
+          "Educational analysis, not financial advice. Expected returns use J.P. Morgan's 2027 long-term assumptions and are not a promise. Taxes are an estimate with the Spanish savings brackets and average cost, without losses from other years. To compare mixes or see how they did in the past, go to ",
         )}
-        <a href={`${ANALYSIS_URL}?lang=${lang}`} className="underline underline-offset-4 hover:text-text">
-          {tx("versión avanzada", "advanced version")} ↗
-        </a>
+        <Link href="/optimizar" className="underline underline-offset-4 hover:text-text">
+          {tx("Optimizar", "Optimise")}
+        </Link>
         .
       </p>
     </div>

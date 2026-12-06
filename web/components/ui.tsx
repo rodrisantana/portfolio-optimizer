@@ -294,9 +294,11 @@ export function RiskMeter({ level, labels }: { level: number; labels: [string, s
 export function AllocationBar({
   items,
   format = (v) => `${(v * 100).toFixed(1)} %`,
+  columns = 2,
 }: {
   items: { label: string; value: number }[];
   format?: (v: number) => string;
+  columns?: 1 | 2;
 }) {
   return (
     <div>
@@ -310,7 +312,7 @@ export function AllocationBar({
           />
         ))}
       </div>
-      <ul className="mt-4 grid grid-cols-1 gap-x-6 gap-y-2 sm:grid-cols-2">
+      <ul className={`mt-4 grid grid-cols-1 gap-x-6 gap-y-2 ${columns === 2 ? "sm:grid-cols-2" : ""}`}>
         {items.map((it, i) => (
           <li key={it.label} className="flex items-center justify-between gap-3 text-sm">
             <span className="flex min-w-0 items-center gap-2">
@@ -345,7 +347,7 @@ export function LineChart({
   xLabel,
   format,
 }: {
-  series: { name: string; values: number[]; color?: string }[];
+  series: { name: string; values: number[]; color?: string; dashed?: boolean }[];
   xLabel?: (i: number) => string;
   format: (v: number) => string;
 }) {
@@ -389,7 +391,8 @@ export function LineChart({
             key={s.name}
             fill="none"
             stroke={s.color ?? PALETTE[si]}
-            strokeWidth={2.5}
+            strokeWidth={series.length > 3 ? 2 : 2.5}
+            strokeDasharray={s.dashed ? "6 5" : undefined}
             strokeLinejoin="round"
             strokeLinecap="round"
             points={s.values.map((v, i) => `${x(i)},${y(v)}`).join(" ")}
@@ -406,7 +409,14 @@ export function LineChart({
         <figcaption className="mt-2 flex flex-wrap gap-4 text-xs text-muted">
           {series.map((s, si) => (
             <span key={s.name} className="flex items-center gap-1.5">
-              <span className="h-0.5 w-4 rounded" style={{ background: s.color ?? PALETTE[si] }} />
+              <span
+                className="h-0.5 w-4 rounded"
+                style={
+                  s.dashed
+                    ? { backgroundImage: `linear-gradient(90deg, ${s.color ?? PALETTE[si]} 60%, transparent 60%)`, backgroundSize: "6px 2px" }
+                    : { background: s.color ?? PALETTE[si] }
+                }
+              />
               {s.name}
             </span>
           ))}

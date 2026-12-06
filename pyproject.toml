@@ -17,6 +17,9 @@ build-backend = "setuptools.build_meta"
 [tool.setuptools]
 packages = ["portfolio_optimizer"]
 
+[tool.setuptools.package-data]
+portfolio_optimizer = ["market_data.json"]
+
 [tool.pytest.ini_options]
 testpaths = ["tests"]
 pythonpath = ["."]
