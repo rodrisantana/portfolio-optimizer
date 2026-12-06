@@ -65,9 +65,10 @@ If that copy ever fails on Vercel, the fallback is to deploy the API elsewhere (
 | Path | What |
 |------|------|
 | `web/app/page.tsx` + `components/Landing.tsx` | home |
-| `web/app/disenar` + `components/Wizard.tsx` | questionnaire, one question per screen, result with "Copiar para tu IA" |
+| `web/app/disenar` + `components/Wizard.tsx` | questionnaire, one question per screen, helper text per question id (`help_<id>`, `hint_<id>` in `i18n.tsx`) |
+| `web/components/Result.tsx` | result page: sticky summary (profile, figures, "Copiar para tu IA", short disclaimer) beside allocation, products and reasons |
 | `web/app/objetivos` + `components/Goals.tsx` | calculators: emergency fund, home, car, retirement, combined plan |
-| `web/components/ui.tsx` | Card, Stat, Button, NumberField, Segmented, Notice, AllocationBar, LineChart (SVG, no chart lib) |
+| `web/components/ui.tsx` | Card, Stat, Highlight, Progress, Button, NumberField, Segmented, Tabs, Notice, Term (tooltip), RiskMeter, AllocationBar, LineChart (SVG, no chart lib, measured so labels stay 12 px on phones) |
 | `web/lib/api.ts` | typed API client |
 | `web/lib/i18n.tsx` | ES/EN dictionary and `useLang()` (`t(key)` or `tx(es, en)`) |
 | `web/lib/useCalc.ts` | debounced API call hook |
@@ -116,6 +117,19 @@ The schemas and limits are in `/api/docs`. Amounts in euros, rates as decimals (
 - No em dashes or AI-sounding copy in user-facing text. Spanish copy should sound like a person wrote it.
 - Never commit keys. AI keys (Gemini, Anthropic) will live in Vercel environment variables.
 
+## Requests for the cloud session
+
+From the design pass. None of these block the web; the client works around them today.
+
+- `/api/recommend`: `positions[].kind` ("Index fund", "Active fund") and the keys of `allocation` ("Equity",
+  "Fixed income", "Money market", "Commodities", "Crypto") come in English whatever `lang` is. `Result.tsx` maps them
+  with small tables. A translated `kind_label` and an `allocation_labels` map would let us drop those tables.
+- `/api/questions`: an optional `help` string per question (and per number field) would keep the helper text next to
+  the questions. Today it lives in `web/lib/i18n.tsx` keyed by question id (`help_horizon`, `hint_monthly_saving`...),
+  so a renamed or new question id needs a matching key there. A missing key just shows no helper text.
+- `help_crypto` says bitcoin is only included for profiles 4 and 5 and at most 5 %, and `help_gold` says gold is 5 %.
+  If `profile.py` changes those rules, update the copy.
+
 ## Status
 
 | Phase | Item | State |
@@ -126,6 +140,6 @@ The schemas and limits are in `/api/docs`. Amounts in euros, rates as decimals (
 | 3 | "Copiar para tu IA" button | done |
 | 3 | Gemini chat (free API tier, key in Vercel env) with per-visit and daily limits | pending, needs a key |
 | 4 | Next.js web base in `web/` (landing, questionnaire, goals) | done, cloud |
-| 4 | Design polish with Juice | pending, local session |
+| 4 | Design polish (landing, questionnaire, result, goals) | done, PR from `claude/web-design-polish`; done without Juice, which was not available in that session |
 | 4 | Move "Mi cartera", optimiser and backtest from Streamlit | pending |
 | 4 | Vercel deploy | pending |

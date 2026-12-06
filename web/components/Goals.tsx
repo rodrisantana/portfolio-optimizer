@@ -5,20 +5,21 @@ import { api } from "@/lib/api";
 import { eur, months, pct } from "@/lib/format";
 import { useLang } from "@/lib/i18n";
 import { useCalc } from "@/lib/useCalc";
-import { Card, LineChart, Notice, NumberField, Segmented, Stat } from "./ui";
+import { Card, Highlight, LineChart, Notice, NumberField, Progress, Segmented, Stat, Tabs } from "./ui";
 
 type Tab = "emergency" | "home" | "car" | "retire" | "plan";
 type Income = "unstable" | "stable" | "very_stable";
 
 export function Goals() {
-  const { t } = useLang();
+  const { t, tx } = useLang();
   const [tab, setTab] = useState<Tab>("emergency");
   return (
-    <div className="py-12 sm:py-16">
+    <div className="py-10 sm:py-16">
       <h1 className="text-4xl font-semibold tracking-tight sm:text-5xl">{t("goals_title")}</h1>
       <p className="mt-3 max-w-2xl text-muted">{t("goals_sub")}</p>
       <div className="mt-8">
-        <Segmented<Tab>
+        <Tabs<Tab>
+          label={tx("Calculadoras", "Calculators")}
           value={tab}
           onChange={setTab}
           options={[
@@ -30,23 +31,29 @@ export function Goals() {
           ]}
         />
       </div>
-      <div className="mt-8">
+      <div className="mt-6" role="tabpanel">
         {tab === "emergency" && <EmergencyCalc />}
         {tab === "home" && <HomeCalc />}
         {tab === "car" && <CarCalc />}
         {tab === "retire" && <RetireCalc />}
         {tab === "plan" && <PlanCalc />}
       </div>
-      <p className="mt-10 max-w-3xl text-xs leading-relaxed text-muted">{t("disclaimer")}</p>
+      <p className="mt-10 max-w-3xl text-xs leading-relaxed text-muted">{t("disclaimer_goals")}</p>
     </div>
   );
 }
 
 function Layout({ inputs, children }: { inputs: ReactNode; children: ReactNode }) {
+  const { tx } = useLang();
   return (
-    <div className="grid gap-4 lg:grid-cols-3">
-      <Card className="grid content-start gap-4">{inputs}</Card>
-      <div className="grid content-start gap-4 lg:col-span-2">{children}</div>
+    <div className="grid gap-4 lg:grid-cols-3 lg:items-start">
+      <section aria-label={tx("Tus datos", "Your details")} className="rounded-2xl border border-line bg-surface p-5 sm:p-6 lg:sticky lg:top-20">
+        <h2 className="text-xs uppercase tracking-wide text-muted">{tx("Tus datos", "Your details")}</h2>
+        <div className="mt-4 grid gap-4">{inputs}</div>
+      </section>
+      <section aria-label={tx("Resultado", "Result")} className="grid min-w-0 content-start gap-4 lg:col-span-2">
+        {children}
+      </section>
     </div>
   );
 }
@@ -63,6 +70,7 @@ function IncomePicker({ value, onChange }: { value: Income; onChange: (v: Income
       <span className="text-sm text-muted">{tx("Estabilidad de ingresos", "Income stability")}</span>
       <div className="mt-1">
         <Segmented<Income>
+          label={tx("Estabilidad de ingresos", "Income stability")}
           value={value}
           onChange={onChange}
           options={[
@@ -100,9 +108,24 @@ function EmergencyCalc() {
     >
       <Failed error={error} />
       {data && (
+        <Highlight label={tx("Tu colchón debería ser de", "Your emergency fund should be")} value={eur(data.target, lang)}>
+          <p>{tx(`${data.months} meses de tus gastos.`, `${data.months} months of your expenses.`)}</p>
+          <div className="mt-4">
+            <Progress
+              value={current}
+              max={data.target}
+              label={
+                data.complete
+                  ? tx("Ya lo tienes completo.", "It is already complete.")
+                  : tx(`Llevas ${eur(Math.min(current, data.target), lang)} de ${eur(data.target, lang)}.`, `You have ${eur(Math.min(current, data.target), lang)} of ${eur(data.target, lang)}.`)
+              }
+            />
+          </div>
+        </Highlight>
+      )}
+      {data && (
         <Card>
-          <div className="grid grid-cols-2 gap-6 sm:grid-cols-3">
-            <Stat label={tx("Objetivo", "Target")} value={eur(data.target, lang)} sub={tx(`${data.months} meses de gastos`, `${data.months} months of expenses`)} />
+          <div className="grid grid-cols-2 gap-6">
             <Stat label={tx("Te falta", "Still missing")} value={eur(data.gap, lang)} tone={data.gap ? "neg" : "pos"} />
             <Stat
               label={tx("Lo tendrás en", "Done in")}
@@ -170,10 +193,11 @@ function HomeCalc() {
           <NumberField label={tx("Otras deudas al mes", "Other monthly debts")} value={debts} onChange={setDebts} step={50} />
           <NumberField label={tx("Ahorros para la compra", "Savings for the purchase")} value={savings} onChange={setSavings} step={1000} />
           <NumberField label={tx("Ahorro mensual", "Monthly saving")} value={saving} onChange={setSaving} step={50} />
-          <hr className="border-line" />
+          <h3 className="mt-2 border-t border-line pt-5 text-xs uppercase tracking-wide text-muted">{tx("La casa que miras", "The home you are looking at")}</h3>
           <NumberField label={tx("Precio de la vivienda", "Home price")} value={price} onChange={setPrice} step={5000} />
           <NumberField label={tx("Plazo", "Term")} value={years} onChange={(v) => setYears(Math.min(40, Math.max(5, v)))} suffix={tx("años", "years")} />
           <Segmented<Kind>
+            label={tx("Tipo de hipoteca", "Mortgage type")}
             value={kind}
             onChange={setKind}
             options={[
@@ -186,7 +210,7 @@ function HomeCalc() {
           {kind !== "fixed" && (
             <>
               <NumberField label="Euríbor" value={euribor} onChange={setEuribor} suffix="%" step={0.05} hint={tx("Se mantiene constante; cámbialo para simular subidas.", "Held constant; change it to simulate rises.")} />
-              <NumberField label={tx("Diferencial", "Spread")} value={spread} onChange={setSpread} suffix="%" step={0.05} />
+              <NumberField label={tx("Diferencial", "Spread")} value={spread} onChange={setSpread} suffix="%" step={0.05} hint={tx("Lo que el banco suma al Euríbor.", "What the bank adds on top of Euribor.")} />
             </>
           )}
         </>
@@ -194,10 +218,16 @@ function HomeCalc() {
     >
       <Failed error={afford.error ?? dp.error ?? mort.error} />
       {afford.data && (
+        <Highlight label={tx("Podrías permitirte una vivienda de hasta", "You could afford a home of up to")} value={eur(afford.data.max_price, lang)}>
+          {afford.data.limited_by === "savings"
+            ? tx("Lo que te limita son tus ahorros: no llegan para la entrada y los gastos de una casa más cara.", "Your savings are the limit: they do not cover the deposit and costs of a pricier home.")
+            : tx("Lo que te limita son tus ingresos: una casa más cara tendría una cuota demasiado alta.", "Your income is the limit: a pricier home would mean a payment that is too high.")}
+        </Highlight>
+      )}
+      {afford.data && (
         <Card>
           <h2 className="font-semibold">{tx("¿Cuánto puedo permitirme?", "How much can I afford?")}</h2>
-          <div className="mt-5 grid grid-cols-2 gap-6 sm:grid-cols-3">
-            <Stat label={tx("Precio máximo", "Max price")} value={eur(afford.data.max_price, lang)} sub={afford.data.limited_by === "savings" ? tx("limitado por tus ahorros", "limited by your savings") : tx("limitado por tus ingresos", "limited by your income")} />
+          <div className="mt-5 grid grid-cols-2 gap-6">
             <Stat label={tx("Cuota máxima", "Max payment")} value={eur(afford.data.max_payment, lang)} sub={tx("35 % de tus ingresos", "35% of your income")} />
             <Stat label={tx("Préstamo máximo", "Max loan")} value={eur(afford.data.max_loan, lang)} />
           </div>
@@ -313,7 +343,7 @@ function CarCalc() {
       inputs={
         <>
           <NumberField label={tx("Precio del coche", "Car price")} value={price} onChange={setPrice} step={500} />
-          <NumberField label={tx("Tipo del préstamo (TIN)", "Loan rate (nominal)")} value={rate} onChange={setRate} suffix="%" step={0.1} />
+          <NumberField label={tx("Tipo del préstamo (TIN)", "Loan rate (nominal)")} value={rate} onChange={setRate} suffix="%" step={0.1} hint={tx("El interés sin comisiones. Viene en la oferta del banco o del concesionario.", "The interest rate before fees. It is in the bank's or dealer's offer.")} />
           <NumberField label={tx("Plazo", "Term")} value={years} onChange={(v) => setYears(Math.min(10, Math.max(1, v)))} suffix={tx("años", "years")} />
           <NumberField label={tx("Comisión de apertura", "Opening fee")} value={fee} onChange={setFee} step={50} />
           <NumberField label={tx("Rentabilidad si lo inviertes", "Return if invested")} value={ret} onChange={setRet} suffix="%" step={0.5} />
@@ -322,9 +352,17 @@ function CarCalc() {
     >
       <Failed error={error} />
       {data && (
+        <Highlight
+          label={tx("Te sale mejor", "Better option")}
+          value={data.better === "cash" ? tx("Pagar al contado", "Pay cash") : tx("Financiar", "Finance it")}
+          tone="pos"
+        >
+          {tx(`Con esa opción acabas con ${eur(data.difference, lang)} más.`, `That option leaves you ${eur(data.difference, lang)} better off.`)}
+        </Highlight>
+      )}
+      {data && (
         <Card>
-          <div className="grid grid-cols-2 gap-6 sm:grid-cols-4">
-            <Stat label={tx("Mejor opción", "Better option")} value={data.better === "cash" ? tx("Al contado", "Cash") : tx("Financiar", "Finance")} tone="pos" sub={`+${eur(data.difference, lang)}`} />
+          <div className="grid grid-cols-2 gap-6 sm:grid-cols-3">
             <Stat label={tx("Cuota mensual", "Monthly payment")} value={eur(data.monthly_payment, lang)} />
             <Stat label={tx("Intereses", "Interest")} value={eur(data.total_interest, lang)} tone="neg" />
             <Stat label="TAE" value={pct(data.apr, lang, 2)} sub={tx("coste real con comisiones", "real cost with fees")} />
@@ -400,6 +438,19 @@ function RetireCalc() {
     >
       {!valid && <Notice tone="warn">{tx("Revisa las edades: edad < jubilación < hasta.", "Check the ages: age < retirement < until.")}</Notice>}
       {valid && <Failed error={plan.error} />}
+      {valid && plan.data && (
+        <Highlight
+          label={plan.data.on_track ? tx("Vas bien: llegarías con", "On track: you would reach") : tx("Al ritmo actual llegarías con", "At this pace you would reach")}
+          value={eur(plan.data.projected_capital, lang)}
+          tone={plan.data.on_track ? "pos" : undefined}
+        >
+          <Progress
+            value={plan.data.projected_capital}
+            max={plan.data.capital_needed}
+            label={tx(`Necesitas ${eur(plan.data.capital_needed, lang)} a los ${retireAge} años.`, `You need ${eur(plan.data.capital_needed, lang)} by age ${retireAge}.`)}
+          />
+        </Highlight>
+      )}
       {valid && plan.data && (
         <Card>
           <div className="grid grid-cols-2 gap-6 sm:grid-cols-4">
@@ -522,17 +573,40 @@ function PlanCalc() {
       </Card>
       <Failed error={error} />
       {data && (
-        <Card className="overflow-x-auto">
-          <div className="grid grid-cols-2 gap-6 sm:grid-cols-3">
-            <Stat label={tx("Necesitas al mes", "You need each month")} value={eur(data.monthly_needed, lang)} />
-            <Stat label={tx("Tienes", "You have")} value={eur(data.monthly_available, lang)} />
-            <Stat
-              label={data.feasible ? tx("Te sobra", "Surplus") : tx("Te falta", "Shortfall")}
-              value={eur(Math.abs(data.surplus), lang)}
-              tone={data.feasible ? "pos" : "neg"}
-            />
-          </div>
-          <table className="mt-6 w-full min-w-[520px] text-sm">
+        <Highlight
+          label={data.feasible ? tx("Llegas a todo y te sobran al mes", "You cover everything with a monthly surplus of") : tx("Te faltan al mes", "Monthly shortfall")}
+          value={eur(Math.abs(data.surplus), lang)}
+          tone={data.feasible ? "pos" : "neg"}
+        >
+          {tx(
+            `Necesitas ${eur(data.monthly_needed, lang)} al mes para todos tus objetivos y puedes ahorrar ${eur(data.monthly_available, lang)}.`,
+            `You need ${eur(data.monthly_needed, lang)} a month for all your goals and can save ${eur(data.monthly_available, lang)}.`,
+          )}
+        </Highlight>
+      )}
+      {data && (
+        <Card>
+          <h2 className="font-semibold">{tx("Cuánto apartar para cada objetivo", "How much to set aside for each goal")}</h2>
+          <ul className="mt-4 grid gap-2 sm:hidden">
+            {data.goals.map((g, i) => (
+              <li key={i} className="rounded-xl border border-line bg-surface-2 p-4">
+                <div className="flex items-baseline justify-between gap-3">
+                  <span className="font-medium">{g.name === "emergency_fund" ? tx("Colchón de emergencia", "Emergency fund") : g.name}</span>
+                  <span className="font-semibold tabular-nums">
+                    {eur(g.monthly_needed, lang)}
+                    <span className="text-xs font-normal text-muted">{tx("/mes", "/mo")}</span>
+                  </span>
+                </div>
+                <p className="mt-1 text-xs text-muted">
+                  {tx(
+                    `${eur(g.amount, lang)} · ya tienes ${eur(g.saved, lang)} · rentab. ${pct(g.expected_return, lang)}`,
+                    `${eur(g.amount, lang)} · saved ${eur(g.saved, lang)} · return ${pct(g.expected_return, lang)}`,
+                  )}
+                </p>
+              </li>
+            ))}
+          </ul>
+          <table className="mt-4 hidden w-full text-sm sm:table">
             <thead className="text-left text-xs uppercase tracking-wide text-muted">
               <tr>
                 <th className="pb-2 font-normal">{tx("Objetivo", "Goal")}</th>
