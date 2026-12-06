@@ -1,9 +1,11 @@
 "use client";
 
-import { useState } from "react";
+import Link from "next/link";
+import { useEffect, useState } from "react";
 import type { Recommendation } from "@/lib/api";
 import { eur, pct } from "@/lib/format";
 import { isKey, useLang } from "@/lib/i18n";
+import { KEYS, save } from "@/lib/storage";
 import type { Answers } from "./Wizard";
 import { AllocationBar, Button, Card, Notice, PALETTE, RiskMeter, Stat, Term } from "./ui";
 
@@ -70,6 +72,17 @@ export function Result({
     a.click();
     URL.revokeObjectURL(a.href);
   };
+
+  // Remember the model allocation so "Mi cartera" can rebalance towards it.
+  useEffect(() => {
+    save(KEYS.model, {
+      profile: r.profile,
+      profile_name: r.profile_name,
+      allocation: r.allocation,
+      suggestions: r.suggestions,
+      saved_at: new Date().toISOString(),
+    });
+  }, [r]);
 
   const classes = Object.entries(r.allocation).filter(([, v]) => v > 0);
 
@@ -254,6 +267,12 @@ export function Result({
   );
   const secondary = (
     <div className="flex flex-wrap gap-2">
+      <Link
+        href="/cartera"
+        className="inline-flex items-center justify-center gap-2 rounded-full border border-line px-5 py-2.5 text-sm font-medium hover:border-muted hover:bg-surface-2"
+      >
+        {tx("Compararla con mi cartera", "Compare with my portfolio")} →
+      </Link>
       <Button variant="ghost" onClick={download}>
         {t("download")}
       </Button>

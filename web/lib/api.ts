@@ -29,6 +29,8 @@ export interface Recommendation {
   investable_now: number;
   weighted_ter: number;
   equity_bounds: [number, number];
+  allocation_labels: Record<string, string>;
+  suggestions: Record<string, string>;
 }
 
 export interface ScheduleRow {
@@ -136,6 +138,93 @@ export interface Plan {
   feasible: boolean;
 }
 
+// --------------------------------------------------------------------------- my portfolio
+export interface Holding {
+  identifier: string;
+  name: string;
+  value: number;
+  cost: number;
+  kind: "" | "Account" | "Deposit";
+  rate: number | null;
+}
+
+export interface HoldingRow {
+  identifier: string;
+  symbol: string;
+  name: string;
+  short: string;
+  kind: string;
+  kind_label: string;
+  asset_class: string;
+  asset_class_label: string;
+  region: string;
+  region_label: string;
+  management: string;
+  ter: number;
+  rate: number | null;
+  value: number;
+  cost: number | null;
+  gain: number | null;
+  gain_pct: number | null;
+  weight: number;
+  expected_return: number;
+  tax_free_switch: boolean;
+  recognised: boolean;
+}
+
+export interface Slice {
+  key: string;
+  label: string;
+  weight: number;
+}
+
+export interface Analysis {
+  total: number;
+  cost: number | null;
+  gain: number | null;
+  gain_pct: number | null;
+  tax_if_sold: number;
+  weighted_ter: number;
+  annual_fees: number;
+  expected_return: number;
+  projection: { years: number; value: number; contributed: number }[];
+  positions: HoldingRow[];
+  breakdown: Record<"asset_class" | "region" | "management" | "vehicle", Slice[]>;
+  insights: { tone: "good" | "info" | "warn"; text: string }[];
+}
+
+export interface Order {
+  asset_class: string;
+  action: "buy" | "sell";
+  amount: number;
+  symbol: string | null;
+  name: string;
+  kind: string;
+  kind_label: string;
+  new_product: boolean;
+  realised_gain: number;
+  tax: number;
+  tax_free_switch: boolean;
+}
+
+export interface Rebalance {
+  classes: {
+    asset_class: string;
+    label: string;
+    current: number;
+    current_weight: number;
+    target_weight: number;
+    trade: number;
+    after_weight: number;
+  }[];
+  orders: Order[];
+  total_tax: number;
+  gap_before: number;
+  gap_after: number;
+  buys: number;
+  sells: number;
+}
+
 export class ApiError extends Error {}
 
 async function call<T>(path: string, body?: unknown): Promise<T> {
@@ -170,4 +259,20 @@ export const api = {
   retirement: (b: object) => call<Retirement>("/goals/retirement", b),
   survival: (b: object) => call<Survival>("/goals/retirement/survival", b),
   plan: (b: object) => call<Plan>("/goals/plan", b),
+  analyse: (positions: Holding[], monthly: number, lang: string) =>
+    call<Analysis>("/portfolio/analyse", { positions, monthly, lang }),
+  rebalance: (b: {
+    positions: Holding[];
+    target: Record<string, number>;
+    suggestions: Record<string, string>;
+    new_cash: number;
+    allow_sells: boolean;
+    lang: string;
+  }) => call<Rebalance>("/portfolio/rebalance", b),
+  importFile: (filename: string, content_base64: string) =>
+    call<{ positions: Holding[]; truncated: boolean }>("/portfolio/import", { filename, content_base64 }),
+  instruments: (q = "", limit = 200) =>
+    call<{ symbol: string; name: string; short: string; kind: string; isin: string }[]>(
+      `/instruments?q=${encodeURIComponent(q)}&limit=${limit}`,
+    ),
 };

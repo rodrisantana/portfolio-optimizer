@@ -26,7 +26,7 @@ UI must call the result a "cartera modelo educativa" and show the disclaimer on 
 | Hosting | Vercel free tier, one project with two Services (`vercel.json`) | `api/` and `web/` |
 | Current app | Streamlit, stays online until the new web replaces it | `app.py` |
 
-The API only imports light modules (`profile`, `goals`, `catalog`, `tax`): no pandas, SciPy or yfinance, so cold
+The API only imports light modules (`profile`, `goals`, `catalog`, `tax`, `tabular`, `labels`, `myportfolio`): no pandas, SciPy or yfinance, so cold
 starts stay short. Keep it that way. Anything that needs market data (optimiser, backtest) will get its own
 endpoint later with caching.
 
@@ -72,8 +72,11 @@ If that copy ever fails on Vercel, the fallback is to deploy the API elsewhere (
 | `web/lib/api.ts` | typed API client |
 | `web/lib/i18n.tsx` | ES/EN dictionary and `useLang()` (`t(key)` or `tx(es, en)`) |
 | `web/lib/useCalc.ts` | debounced API call hook |
+| `web/app/cartera` + `components/Portfolio.tsx` | Mi cartera: editor (import CSV/Excel, export CSV, template), analysis, projection, rebalance |
+| `web/lib/storage.ts` | localStorage keys (`po.answers`, `po.portfolio`, `po.model`), example portfolio, CSV export |
 
-"Mi cartera" still links to the Streamlit app until the portfolio analysis moves here.
+The result page saves the model portfolio in `po.model`, so "Mi cartera" can rebalance towards it.
+Nothing leaves the browser except the API calls, and the API stores nothing.
 
 ## API
 
@@ -93,6 +96,10 @@ If that copy ever fails on Vercel, the fallback is to deploy the API elsewhere (
 | POST | `/api/goals/retirement` | capital needed, projection, monthly saving needed |
 | POST | `/api/goals/retirement/survival` | Monte Carlo probability the money lasts |
 | POST | `/api/goals/plan` | splits the monthly saving between goals |
+| POST | `/api/portfolio/analyse` | `{holdings, lang, monthly}` gives totals, gain, tax if sold, costs, expected return, projection, breakdowns, insights |
+| POST | `/api/portfolio/rebalance` | `{holdings, target, suggestions, new_cash, allow_sells}` gives orders by asset class with tax per sale |
+| POST | `/api/portfolio/import` | `{filename, content_base64}` (CSV or .xlsx, max 2 MB) gives holdings |
+| GET | `/api/portfolio/template` | CSV template |
 
 The schemas and limits are in `/api/docs`. Amounts in euros, rates as decimals (0.03 = 3 %).
 
@@ -121,9 +128,8 @@ The schemas and limits are in `/api/docs`. Amounts in euros, rates as decimals (
 
 From the design pass. None of these block the web; the client works around them today.
 
-- `/api/recommend`: `positions[].kind` ("Index fund", "Active fund") and the keys of `allocation` ("Equity",
-  "Fixed income", "Money market", "Commodities", "Crypto") come in English whatever `lang` is. `Result.tsx` maps them
-  with small tables. A translated `kind_label` and an `allocation_labels` map would let us drop those tables.
+- Done: `/api/recommend` now returns `positions[].kind_label`, `allocation_labels` and `suggestions` (one product per
+  asset class). `Result.tsx` can drop its mapping tables.
 - `/api/questions`: an optional `help` string per question (and per number field) would keep the helper text next to
   the questions. Today it lives in `web/lib/i18n.tsx` keyed by question id (`help_horizon`, `hint_monthly_saving`...),
   so a renamed or new question id needs a matching key there. A missing key just shows no helper text.
@@ -141,5 +147,6 @@ From the design pass. None of these block the web; the client works around them 
 | 3 | Gemini chat (free API tier, key in Vercel env) with per-visit and daily limits | pending, needs a key |
 | 4 | Next.js web base in `web/` (landing, questionnaire, goals) | done, cloud |
 | 4 | Design polish (landing, questionnaire, result, goals) | done, PR from `claude/web-design-polish`; done without Juice, which was not available in that session |
-| 4 | Move "Mi cartera", optimiser and backtest from Streamlit | pending |
+| 4 | "Mi cartera" in the web (`myportfolio.py`, `/cartera`) | done, tested |
+| 4 | Optimiser and backtest from Streamlit | pending |
 | 4 | Vercel deploy | pending |
