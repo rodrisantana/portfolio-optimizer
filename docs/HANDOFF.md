@@ -77,9 +77,10 @@ is installed on the personal account with access to this repository only.
 `portfolio_optimizer/chat.py` calls the Gemini REST API with the standard library. Vercel environment variables:
 `GEMINI_API_KEY` (required, never in the repo), `GEMINI_MODEL` (default `gemini-flash-latest`), `CHAT_DAILY_PER_IP`
 (30) and `CHAT_DAILY_GLOBAL` (400). The daily counters are in memory, so per serverless instance: the hard cap is the
-daily request quota on the Google Cloud project, and the page allows 15 questions per visit. Visitors are counted by
-a salted hash of the IP. The key's project should have billing linked (paid tier, so prompts are not used to train
-Google's models), paid with the Google Cloud credits included in Google AI Pro, with a budget alert.
+free-tier quota of the Gemini API, and the page allows 15 questions per visit. Visitors are counted by a salted hash
+of the IP. The key's project has no billing linked: it never costs anything, but on the free tier Google may use the
+prompts to improve its models, and the chat says so before the first question. Linking billing later would switch to
+the paid tier (prompts not used for training); then add a budget alert and a daily quota in Google Cloud.
 Nothing saved on the page is sent unless the visitor ticks "Adjuntar el reparto" (weights only, no amounts).
 
 ### Web structure
@@ -175,7 +176,7 @@ From the design pass. None of these block the web; the client works around them 
 | 2 | Life goals (`goals.py`) | done, tested |
 | 2 | FastAPI (`api/index.py`) | done, tested |
 | 3 | "Copiar para tu IA" button | done |
-| 3 | Gemini chat with per-visit and daily limits (`chat.py`, `Chat.tsx`) | done, tested with a mocked model; key in Vercel, billing and quota on the Google side pending |
+| 3 | Gemini chat with per-visit and daily limits (`chat.py`, `Chat.tsx`) | done, tested with a mocked model; key in Vercel, free tier (no billing) |
 | 4 | Next.js web base in `web/` (landing, questionnaire, goals) | done, cloud |
 | 4 | Design polish (landing, questionnaire, result, goals) | done, PR from `claude/web-design-polish`; done without Juice, which was not available in that session |
 | 4 | "Mi cartera" in the web (`myportfolio.py`, `/cartera`) | done, tested |

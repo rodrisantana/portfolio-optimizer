@@ -179,7 +179,7 @@ function Chat() {
         <ul className="list-disc space-y-2 pl-5 text-muted">
           <li>{tx("Las respuestas las escribe una IA (Gemini, de Google). Puede equivocarse.", "Answers are written by an AI (Google's Gemini). It can be wrong.")}</li>
           <li>{tx("Es para aprender, no es asesoramiento financiero ni te dirá qué comprar.", "It is for learning, not financial advice, and it will not tell you what to buy.")}</li>
-          <li>{tx("No escribas datos personales: nombre, DNI, cuentas o importes exactos.", "Do not type personal data: name, ID, accounts or exact amounts.")}</li>
+          <li>{tx("Usa la versión gratuita de Gemini, así que Google puede guardar y revisar los mensajes para mejorar sus modelos. No escribas datos personales: nombre, DNI, cuentas o importes exactos.", "It uses the free version of Gemini, so Google may keep and review the messages to improve its models. Do not type personal data: name, ID, accounts or exact amounts.")}</li>
           <li>{tx(`Puedes hacer ${VISIT_LIMIT} preguntas por visita.`, `You can ask ${VISIT_LIMIT} questions per visit.`)}</li>
         </ul>
         <button

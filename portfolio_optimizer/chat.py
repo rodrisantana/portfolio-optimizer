@@ -9,7 +9,8 @@ environment variables set in Vercel, never from the repository:
     CHAT_DAILY_GLOBAL     questions per server instance and day, default 400
 
 The per-day counters live in memory, so on serverless they are per instance: a soft limit. The hard
-cap is the daily request quota set on the Google Cloud project, and the page adds a per-visit limit.
+cap is the free-tier quota of the Gemini API (no billing linked, so it never costs anything), and the
+page adds a per-visit limit.
 Visitors are counted by a salted hash of their IP; the IP itself is never stored.
 """
 
@@ -196,8 +197,8 @@ def ask(messages: list[dict], lang: str = "es", page: str = "/", context: str = 
         payload = _post(ENDPOINT.format(model=model_name()), body, key)
     except urllib.error.HTTPError as e:
         if e.code == 429:
-            raise ChatError(_t(lang, "Hay demasiadas preguntas ahora mismo. Espera un minuto.",
-                               "Too many questions right now. Wait a minute."), 429) from None
+            raise ChatError(_t(lang, "El chat está saturado o ha llegado a su límite. Prueba en un rato.",
+                               "The chat is busy or has reached its limit. Try again later."), 429) from None
         raise ChatError(_t(lang, "El asistente no ha podido responder. Inténtalo de nuevo.",
                            "The assistant could not answer. Please try again."), 502) from None
     except (urllib.error.URLError, TimeoutError, OSError):
