@@ -8,7 +8,7 @@ export function Card({ children, className = "" }: { children: ReactNode; classN
   return <div className={`rounded-2xl border border-line bg-surface p-5 sm:p-6 ${className}`}>{children}</div>;
 }
 
-export function Stat({ label, value, sub, tone }: { label: string; value: string; sub?: string; tone?: "pos" | "neg" }) {
+export function Stat({ label, value, sub, tone }: { label: ReactNode; value: string; sub?: string; tone?: "pos" | "neg" }) {
   const color = tone === "pos" ? "text-pos" : tone === "neg" ? "text-neg" : "text-text";
   return (
     <div className="min-w-0">
@@ -100,6 +100,7 @@ export function NumberField({
   min = 0,
   max,
   hint,
+  labelClassName = "",
 }: {
   label: string;
   value: number;
@@ -109,11 +110,13 @@ export function NumberField({
   min?: number;
   max?: number;
   hint?: string;
+  /** Extra classes for the label, e.g. "sm:sr-only" when a table header already names the column. */
+  labelClassName?: string;
 }) {
   return (
     <label className="block">
-      <span className="text-sm text-muted">{label}</span>
-      <div className="mt-1 flex items-center rounded-xl border border-line bg-surface-2 focus-within:border-accent">
+      <span className={`mb-1 block text-sm text-muted ${labelClassName}`}>{label}</span>
+      <div className="flex items-center rounded-xl border border-line bg-surface-2 focus-within:border-accent">
         <input
           type="number"
           inputMode="decimal"
@@ -249,7 +252,7 @@ export function Term({ children, tip }: { children: ReactNode; tip: string }) {
         onClick={() => setOpen(!open)}
         onMouseEnter={() => setOpen(true)}
         onMouseLeave={() => setOpen(false)}
-        className="cursor-help underline decoration-muted decoration-dotted underline-offset-4"
+        className="cursor-help underline decoration-muted decoration-dotted underline-offset-4 [text-transform:inherit]"
       >
         {children}
       </button>

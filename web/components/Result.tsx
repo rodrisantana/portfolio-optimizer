@@ -9,17 +9,6 @@ import { KEYS, save } from "@/lib/storage";
 import type { Answers } from "./Wizard";
 import { AllocationBar, Button, Card, Notice, PALETTE, RiskMeter, Stat, Term } from "./ui";
 
-// The API returns asset classes and product kinds in English whatever the language.
-const CLASS_ES: Record<string, string> = {
-  Equity: "Acciones",
-  "Fixed income": "Bonos",
-  "Money market": "Monetario",
-  Commodities: "Oro",
-  Crypto: "Bitcoin",
-};
-const CLASS_EN: Record<string, string> = { Equity: "Shares", "Fixed income": "Bonds", Commodities: "Gold", Crypto: "Bitcoin" };
-const KIND_ES: Record<string, string> = { "Index fund": "Fondo indexado", "Active fund": "Fondo activo" };
-
 function aiSummary(r: Recommendation, answers: Answers, lang: string): string {
   const es = lang === "es";
   const lines = [
@@ -51,8 +40,7 @@ export function Result({
   const { t, tx, lang } = useLang();
   const [copied, setCopied] = useState<"ok" | "fail" | null>(null);
   const monthly = Number(answers.monthly_saving ?? 0);
-  const className = (k: string) => (lang === "es" ? CLASS_ES : CLASS_EN)[k] ?? k;
-  const kind = (k: string) => (lang === "es" ? (KIND_ES[k] ?? k) : k);
+  const className = (k: string) => r.allocation_labels[k] ?? k;
 
   const copy = async () => {
     try {
@@ -207,7 +195,7 @@ export function Result({
             </div>
             <p className="mt-2 font-medium leading-snug">{p.name}</p>
             <p className="mt-1 font-mono text-xs text-muted">
-              {kind(p.kind)} · {p.symbol}
+              {p.kind_label || p.kind} · {p.symbol}
             </p>
             <div className="mt-3 flex justify-between border-t border-line pt-3 text-sm">
               <span className="text-muted">
@@ -246,7 +234,7 @@ export function Result({
               <td className="py-3.5 pr-4 align-top">
                 <div className="font-medium">{p.name}</div>
                 <div className="mt-0.5 font-mono text-xs text-muted">
-                  {kind(p.kind)} · {p.symbol}
+                  {p.kind_label || p.kind} · {p.symbol}
                 </div>
               </td>
               <td className="py-3.5 pl-4 text-right align-top font-medium tabular-nums">{pct(p.weight, lang)}</td>

@@ -13,6 +13,7 @@ export interface Position {
   kind: string;
   ter: number;
   reason: string;
+  kind_label: string;
 }
 
 export interface Recommendation {

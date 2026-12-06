@@ -72,7 +72,7 @@ If that copy ever fails on Vercel, the fallback is to deploy the API elsewhere (
 | `web/lib/api.ts` | typed API client |
 | `web/lib/i18n.tsx` | ES/EN dictionary and `useLang()` (`t(key)` or `tx(es, en)`) |
 | `web/lib/useCalc.ts` | debounced API call hook |
-| `web/app/cartera` + `components/Portfolio.tsx` | Mi cartera: editor (import CSV/Excel, export CSV, template), analysis, projection, rebalance |
+| `web/app/cartera` + `components/Portfolio.tsx` | Mi cartera: summary first (value, gain, cost, expected return, tax), then the editor (import CSV/Excel, export CSV, template), spread, product by product (cards on phones, table from `md`), projection and rebalance ("Qué hacer ahora" first, deviation figures after) |
 | `web/lib/storage.ts` | localStorage keys (`po.answers`, `po.portfolio`, `po.model`), example portfolio, CSV export |
 
 The result page saves the model portfolio in `po.model`, so "Mi cartera" can rebalance towards it.
@@ -129,7 +129,10 @@ The schemas and limits are in `/api/docs`. Amounts in euros, rates as decimals (
 From the design pass. None of these block the web; the client works around them today.
 
 - Done: `/api/recommend` now returns `positions[].kind_label`, `allocation_labels` and `suggestions` (one product per
-  asset class). `Result.tsx` can drop its mapping tables.
+  asset class). `Result.tsx` now uses them and has no mapping tables left.
+- `/api/instruments`: a `lang` parameter and a `kind_label` per instrument. The "Mi cartera" editor shows the
+  recognised product under each search box; it used to show the raw kind ("Index fund", "Active fund") in English,
+  so for now it shows only the short name. Not blocking.
 - `/api/questions`: an optional `help` string per question (and per number field) would keep the helper text next to
   the questions. Today it lives in `web/lib/i18n.tsx` keyed by question id (`help_horizon`, `hint_monthly_saving`...),
   so a renamed or new question id needs a matching key there. A missing key just shows no helper text.
@@ -148,5 +151,6 @@ From the design pass. None of these block the web; the client works around them 
 | 4 | Next.js web base in `web/` (landing, questionnaire, goals) | done, cloud |
 | 4 | Design polish (landing, questionnaire, result, goals) | done, PR from `claude/web-design-polish`; done without Juice, which was not available in that session |
 | 4 | "Mi cartera" in the web (`myportfolio.py`, `/cartera`) | done, tested |
+| 4 | Design pass on "Mi cartera" with Juice (hierarchy, phones at 390 px, `Result.tsx` uses API labels) | PR from `claude/web-cartera-design`, waiting for review; screenshots in `docs/img/cartera-design/` |
 | 4 | Optimiser and backtest from Streamlit | pending |
 | 4 | Vercel deploy | pending |
